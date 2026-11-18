@@ -1,0 +1,15 @@
+# Node
+node_modules/
+dist/
+
+# Rust / Tauri
+src-tauri/target/
+
+# Claude Code
+.claude/
+
+# OS
+.DS_Store
+
+# Tauri generated
+src-tauri/gen/
