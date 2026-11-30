@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../I18nProvider";
 import { tpl } from "../i18n";
-import type { Attr, EntryData } from "../types";
+import type { Attr, AttrCandidate, EntryData } from "../types";
+import SpecialAttrDialog, { isSpecialAttr, type Specials } from "./SpecialAttrDialog";
 
 interface Props {
   connectionId: string;
@@ -19,15 +20,17 @@ interface Row {
   name: string;
   value: string;
   binary: boolean;
+  /** 名前を変えられない行（バイナリ属性・専用属性の既存行） */
+  fixed: boolean;
 }
 
-/** 行 → 属性（名前は大文字小文字を無視して束ねる。空の行は捨てる） */
+/** 行 → 属性（名前は大文字小文字を無視して束ねる。空の行は捨てる。専用属性は専用ダイアログの管轄なので含めない） */
 function rowsToAttrs(rows: Row[]): Attr[] {
   const out: Attr[] = [];
   const index = new Map<string, Attr>();
   for (const r of rows) {
     const name = r.name.trim();
-    if (!name) continue;
+    if (!name || isSpecialAttr(name)) continue;
     let a = index.get(name.toLowerCase());
     if (!a) {
       a = { name, values: [], binary: false };
@@ -41,9 +44,13 @@ function rowsToAttrs(rows: Row[]): Attr[] {
 }
 
 function attrsToRows(attrs: Attr[], nextKey: () => number): Row[] {
-  return attrs.flatMap(a =>
-    (a.values.length ? a.values : [""]).map(v => ({ key: nextKey(), name: a.name, value: v, binary: a.binary })),
-  );
+  return attrs.flatMap(a => {
+    // 専用属性は値を行に持たない（値欄のボタンから専用ダイアログで扱う）
+    if (isSpecialAttr(a.name)) return [{ key: nextKey(), name: a.name, value: "", binary: a.binary, fixed: true }];
+    return (a.values.length ? a.values : [""]).map(v => ({
+      key: nextKey(), name: a.name, value: v, binary: a.binary, fixed: a.binary,
+    }));
+  });
 }
 
 /** 比較用の正規化（属性名・値の順序を無視） */
@@ -55,11 +62,24 @@ function normalize(attrs: Attr[]): string {
   );
 }
 
+function specialsOf(attrs: Attr[]): Specials {
+  const pw = attrs.find(a => a.name.toLowerCase() === "userpassword");
+  const photo = attrs.find(a => a.name.toLowerCase() === "jpegphoto");
+  return { hasPassword: !!pw && pw.values.length > 0, photo: photo?.values[0] ?? null };
+}
+
 export default function EntryView({ connectionId, dn, onStatus, onChanged, onDeleted }: Props) {
   const { t } = useI18n();
   const [original, setOriginal] = useState<Attr[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const [specials, setSpecials] = useState<Specials>({ hasPassword: false, photo: null });
+  /** 専用ダイアログで編集中の属性名 */
+  const [dialogAttr, setDialogAttr] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** 追加できる属性の候補（null は未取得）と、候補パネルの開閉 */
+  const [candidates, setCandidates] = useState<AttrCandidate[] | null>(null);
+  const [assistError, setAssistError] = useState<string | null>(null);
+  const [assistOpen, setAssistOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const keyRef = useRef(0);
   const nextKey = useCallback(() => ++keyRef.current, []);
@@ -68,21 +88,62 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
     setLoadError(null);
     try {
       const data = await invoke<EntryData>("get_entry", { connectionId, dn });
-      setOriginal(data.attributes);
+      setSpecials(specialsOf(data.attributes));
+      setOriginal(data.attributes.filter(a => !isSpecialAttr(a.name)));
       setRows(attrsToRows(data.attributes, nextKey));
     } catch (e) {
       setLoadError(String(e));
     }
   }, [connectionId, dn, nextKey]);
 
+  /** 専用属性の状態だけを取り直す（未保存の汎用編集は残す） */
+  const reloadSpecials = useCallback(async () => {
+    try {
+      const data = await invoke<EntryData>("get_entry", { connectionId, dn });
+      setSpecials(specialsOf(data.attributes));
+    } catch (e) {
+      onStatus(String(e), false);
+    }
+  }, [connectionId, dn, onStatus]);
+
+  /** 画面上の objectClass の値（追加候補の根拠。未保存の編集も反映する） */
+  const ocList = [...new Set(
+    rows.filter(r => r.name.trim().toLowerCase() === "objectclass").map(r => r.value.trim()).filter(Boolean),
+  )].sort();
+  const ocKey = ocList.join("\n");
+  const presentNames = new Set(rows.map(r => r.name.trim().toLowerCase()).filter(Boolean));
+  /** 単一値で既に設定済みの属性は候補から外す */
+  const visible = (candidates ?? []).filter(c => !(c.single && presentNames.has(c.name.toLowerCase())));
+
   useEffect(() => { load(); }, [load]);
 
+  /** objectClass が変わるたびにスキーマ由来の候補を取り直す（サーバー側でスキーマは接続ごとにキャッシュ済み） */
+  useEffect(() => {
+    if (!ocKey) {
+      setCandidates(null);
+      setAssistError(null);
+      return;
+    }
+    let cancelled = false;
+    setAssistError(null);
+    invoke<AttrCandidate[]>("list_attr_candidates", { connectionId, objectClasses: ocKey.split("\n") })
+      .then(list => { if (!cancelled) setCandidates(list); })
+      .catch(e => { if (!cancelled) { setCandidates([]); setAssistError(String(e)); } });
+    return () => { cancelled = true; };
+  }, [connectionId, ocKey]);
+
   const dirty = original !== null && normalize(rowsToAttrs(rows)) !== normalize(original);
+
 
   const update = (key: number, patch: Partial<Row>) =>
     setRows(rs => rs.map(r => (r.key === key ? { ...r, ...patch } : r)));
   const removeRow = (key: number) => setRows(rs => rs.filter(r => r.key !== key));
-  const addRow = () => setRows(rs => [...rs, { key: nextKey(), name: "", value: "", binary: false }]);
+  const addRow = () => setRows(rs => [...rs, { key: nextKey(), name: "", value: "", binary: false, fixed: false }]);
+  /** 候補から属性行を追加する（名前だけ入った行になる） */
+  const addAttr = (name: string) => {
+    const key = nextKey();
+    setRows(rs => [...rs, { key, name, value: "", binary: false, fixed: false }]);
+  };
 
   const revert = () => {
     if (original) setRows(attrsToRows(original, nextKey));
@@ -121,6 +182,10 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
     }
   };
 
+  /** 専用属性の値欄に出す状態表示 */
+  const specialPresent = (name: string) =>
+    name.toLowerCase() === "userpassword" ? specials.hasPassword : specials.photo !== null;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
       <div className="dn-line">
@@ -128,8 +193,12 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
         <span className="dn-value" title={dn}>{dn}</span>
         <span style={{ flex: 1 }} />
         {dirty && <span className="hint">{t.unsaved}</span>}
-        <button onClick={load} disabled={busy}>{t.reload}</button>
-        <button onClick={revert} disabled={!dirty || busy}>{t.revert}</button>
+        <button
+          onClick={() => { if (!dirty || window.confirm(t.confirmDiscardChanges)) load(); }}
+          disabled={busy}
+          title={t.reloadHint}
+        >{t.reload}</button>
+        <button onClick={revert} disabled={!dirty || busy} title={t.revertHint}>{t.revert}</button>
         <button className="primary" onClick={save} disabled={!dirty || busy}>{t.save}</button>
         <button className="danger" onClick={remove} disabled={busy}>{t.deleteEntry}</button>
       </div>
@@ -154,14 +223,24 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
               {rows.map(r => (
                 <tr key={r.key}>
                   <td>
-                    {r.binary ? (
+                    {r.fixed ? (
                       <span className="mono muted">{r.name}</span>
                     ) : (
-                      <input className="mono" value={r.name} onChange={e => update(r.key, { name: e.target.value })} />
+                      <input
+                        className="mono"
+                        value={r.name}
+                        list="okzldap-attr-candidates"
+                        onChange={e => update(r.key, { name: e.target.value })}
+                      />
                     )}
                   </td>
                   <td>
-                    {r.binary ? (
+                    {isSpecialAttr(r.name) ? (
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span className="hint">{specialPresent(r.name) ? t.valueSet : t.valueNotSet}</span>
+                        <button onClick={() => setDialogAttr(r.name)} disabled={busy}>{t.editValue}</button>
+                      </div>
+                    ) : r.binary ? (
                       <span className="hint" title={r.value}>{t.binaryReadOnly}</span>
                     ) : (
                       <input className="mono" value={r.value} onChange={e => update(r.key, { value: e.target.value })} />
@@ -171,7 +250,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
                     <button
                       className="tab-close"
                       title={t.deleteRow}
-                      disabled={r.binary}
+                      disabled={r.fixed}
                       onClick={() => removeRow(r.key)}
                     >
                       ×
@@ -185,9 +264,64 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
         {original && (
           <div style={{ padding: "6px 8px" }}>
             <button onClick={addRow}>+ {t.addRow}</button>
+            <button onClick={() => setAssistOpen(v => !v)} style={{ marginLeft: 8 }} disabled={busy}>
+              {assistOpen ? t.attrAssistHide : t.attrAssistShow}
+            </button>
+          </div>
+        )}
+        {original && (candidates?.length ?? 0) > 0 && (
+          <datalist id="okzldap-attr-candidates">
+            {(candidates ?? []).map(c => <option key={c.name} value={c.name} />)}
+          </datalist>
+        )}
+        {original && assistOpen && (
+          <div style={{ padding: "6px 8px 10px", borderTop: "1px solid var(--border)" }}>
+            <div className="hint" style={{ marginBottom: 6 }}>
+              {t.attrAssistTitle}　* = {t.attrAssistRequired}
+            </div>
+            {ocList.length === 0 ? (
+              <div className="hint">{t.attrAssistNoClass}</div>
+            ) : assistError ? (
+              <div className="msg-err">{t.attrAssistUnavailable}: {assistError}</div>
+            ) : candidates === null ? (
+              <div className="hint">{t.attrAssistLoading}</div>
+            ) : visible.length === 0 ? (
+              <div className="hint">{t.attrAssistEmpty}</div>
+            ) : (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {visible.map(c => (
+                  <button
+                    key={c.name}
+                    className="mono"
+                    onClick={() => addAttr(c.name)}
+                    disabled={busy}
+                    title={c.required ? t.attrAssistRequired : c.name}
+                    style={{
+                      fontSize: 12,
+                      padding: "2px 8px",
+                      borderColor: c.required ? "var(--accent)" : undefined,
+                      color: c.required ? "var(--accent)" : undefined,
+                    }}
+                  >
+                    {c.required ? "* " : ""}{c.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {dialogAttr && (
+        <SpecialAttrDialog
+          connectionId={connectionId}
+          dn={dn}
+          attr={dialogAttr}
+          specials={specials}
+          onClose={() => setDialogAttr(null)}
+          onChanged={reloadSpecials}
+        />
+      )}
     </div>
   );
 }

@@ -9,6 +9,8 @@ use std::time::Duration;
 
 const OP_TIMEOUT: Duration = Duration::from_secs(20);
 const CONN_TIMEOUT: Duration = Duration::from_secs(10);
+/// エクスポートは件数が多いため、通常操作より長く待つ
+const EXPORT_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// 属性 1 つ分。`binary` の値は base64 で渡し、読み取り専用として扱う。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -69,14 +71,18 @@ fn build_url(cfg: &ConnectionConfig) -> String {
     format!("{scheme}://{host}:{}", cfg.port)
 }
 
-/// 接続し、bind_dn があれば単純認証する。パスワードは呼び出し側が復号して渡す
-pub async fn connect(cfg: &ConnectionConfig, password: Option<&str>) -> Result<Ldap, String> {
+/// 写真（jpegPhoto）の上限サイズ。これを超える画像は受け付けない
+pub const PHOTO_ATTR: &str = "jpegPhoto";
+pub const PHOTO_MAX_BYTES: usize = 1024 * 1024;
+
+/// 接続のみ行う（バインドはしない）
+async fn open(cfg: &ConnectionConfig) -> Result<Ldap, String> {
     let settings = LdapConnSettings::new()
         .set_conn_timeout(CONN_TIMEOUT)
         .set_starttls(cfg.security == "starttls")
         .set_no_tls_verify(cfg.allow_invalid_certs);
 
-    let (conn, mut ldap) = tokio::time::timeout(
+    let (conn, ldap) = tokio::time::timeout(
         CONN_TIMEOUT + Duration::from_secs(5),
         LdapConnAsync::with_settings(settings, &build_url(cfg)),
     )
@@ -84,13 +90,67 @@ pub async fn connect(cfg: &ConnectionConfig, password: Option<&str>) -> Result<L
     .map_err(|_| "サーバーへの接続がタイムアウトしました".to_string())?
     .map_err(|e| format!("サーバーへの接続に失敗しました: {e}"))?;
     drive!(conn);
+    Ok(ldap)
+}
 
+/// 接続し、bind_dn があれば単純認証する。パスワードは呼び出し側が復号して渡す
+pub async fn connect(cfg: &ConnectionConfig, password: Option<&str>) -> Result<Ldap, String> {
+    let mut ldap = open(cfg).await?;
     if let Some(dn) = cfg.bind_dn.as_deref().filter(|s| !s.is_empty()) {
         run(async { ldap.simple_bind(dn, password.unwrap_or("")).await?.success() })
             .await
             .map_err(|e| format!("認証に失敗しました: {e}"))?;
     }
     Ok(ldap)
+}
+
+/// 指定 DN のパスワードが入力値と一致するかを、別接続で単純認証して確かめる。
+/// 既存セッションには影響しない。一致すれば true、不一致（invalidCredentials）は false。
+pub async fn verify_password(cfg: &ConnectionConfig, dn: &str, password: &str) -> Result<bool, String> {
+    // 空のパスワードは匿名バインドとして成功することがあるため拒否する
+    if password.is_empty() {
+        return Err("パスワードが空です".to_string());
+    }
+    let mut ldap = open(cfg).await?;
+    let res = run(async { ldap.simple_bind(dn, password).await }).await;
+    let _ = run(async { ldap.unbind().await }).await;
+    let res = res.map_err(|e| format!("認証確認に失敗しました: {e}"))?;
+    match res.rc {
+        0 => Ok(true),
+        49 => Ok(false),
+        _ => Err(format!("認証確認に失敗しました: {}", res.text)),
+    }
+}
+
+/// userPassword を新しい値に置き換える（サーバー側でハッシュ化される）。None なら属性を削除する
+pub async fn set_password(ldap: &mut Ldap, dn: &str, password: Option<&str>) -> Result<(), String> {
+    let values: HashSet<String> = password
+        .filter(|p| !p.is_empty())
+        .map(|p| HashSet::from([p.to_string()]))
+        .unwrap_or_default();
+    let mods = vec![Mod::Replace("userPassword".to_string(), values)];
+    run(async { ldap.modify(dn, mods).await?.success() })
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("パスワードの更新に失敗しました: {e}"))
+}
+
+/// jpegPhoto を置き換える。None なら属性を削除する
+pub async fn set_photo(ldap: &mut Ldap, dn: &str, data: Option<&[u8]>) -> Result<(), String> {
+    if let Some(d) = data {
+        if d.len() > PHOTO_MAX_BYTES {
+            return Err("写真は 1 MB 以下にしてください".to_string());
+        }
+    }
+    let values: HashSet<Vec<u8>> = data
+        .filter(|d| !d.is_empty())
+        .map(|d| HashSet::from([d.to_vec()]))
+        .unwrap_or_default();
+    let mods = vec![Mod::Replace(PHOTO_ATTR.as_bytes().to_vec(), values)];
+    run(async { ldap.modify(dn, mods).await?.success() })
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("写真の更新に失敗しました: {e}"))
 }
 
 /// ルート DSE から namingContexts（接続可能なベース DN）を取得する
@@ -254,6 +314,35 @@ pub async fn add_entry(ldap: &mut Ldap, dn: &str, attributes: &[Attr]) -> Result
         .filter(|a| !a.name.trim().is_empty() && !a.binary)
         .map(|a| (a.name.clone(), to_set(&a.values)))
         .filter(|(_, v)| !v.is_empty())
+        .collect();
+    run(async { ldap.add(dn, attrs).await?.success() })
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("追加に失敗しました: {e}"))
+}
+
+/// LDIF 出力用に、base 配下（base 自身を含む）の全エントリを取得する。件数に上限は掛けない
+pub async fn export_tree(ldap: &mut Ldap, base: &str) -> Result<Vec<EntryData>, String> {
+    let search = async { ldap.search(base, Scope::Subtree, "(objectClass=*)", vec!["*"]).await?.success() };
+    let (entries, _) = match tokio::time::timeout(EXPORT_TIMEOUT, search).await {
+        Err(_) => return Err("エクスポートがタイムアウトしました".to_string()),
+        Ok(Err(e)) => return Err(format!("エクスポートに失敗しました: {e}")),
+        Ok(Ok(v)) => v,
+    };
+    Ok(entries
+        .into_iter()
+        .map(SearchEntry::construct)
+        .map(|e| EntryData { dn: e.dn.clone(), attributes: to_attrs(e) })
+        .collect())
+}
+
+/// インポート用。属性名と値をバイト列のまま渡して 1 エントリを追加する（jpegPhoto などのバイナリ値を含むため）
+pub async fn add_raw(ldap: &mut Ldap, dn: &str, attrs: &[(String, Vec<Vec<u8>>)]) -> Result<(), String> {
+    let attrs: Vec<(Vec<u8>, HashSet<Vec<u8>>)> = attrs
+        .iter()
+        .filter(|(name, _)| !name.trim().is_empty())
+        .map(|(name, vals)| (name.as_bytes().to_vec(), vals.iter().filter(|v| !v.is_empty()).cloned().collect()))
+        .filter(|(_, vals): &(Vec<u8>, HashSet<Vec<u8>>)| !vals.is_empty())
         .collect();
     run(async { ldap.add(dn, attrs).await?.success() })
         .await

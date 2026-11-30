@@ -1,3 +1,4 @@
+use crate::ssh_tunnel::TunnelHandle;
 use ldap3::Ldap;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -20,6 +21,30 @@ pub struct ConnectionConfig {
     pub password: Option<String>,
     #[serde(default)]
     pub base_dn: String,
+    /// SSH 経由の接続設定（None は未設定）
+    #[serde(default)]
+    pub ssh: Option<SshConfig>,
+}
+
+/// SSH トンネルの設定。パスワードは暗号化済みで持つ
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SshConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub host: String,
+    #[serde(default = "default_ssh_port")]
+    pub port: u16,
+    #[serde(default)]
+    pub username: String,
+    #[serde(default)]
+    pub password: Option<String>,
+    #[serde(default)]
+    pub key_file: Option<String>,
+}
+
+fn default_ssh_port() -> u16 {
+    22
 }
 
 fn default_security() -> String {
@@ -39,6 +64,19 @@ pub struct ConnectionInfo {
     pub bind_dn: String,
     pub has_password: bool,
     pub base_dn: String,
+    pub ssh: Option<SshInfo>,
+}
+
+/// フロントへ返す SSH 設定（パスワード本体は含めない）
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SshInfo {
+    pub enabled: bool,
+    pub host: String,
+    pub port: u16,
+    pub username: String,
+    pub key_file: String,
+    pub has_password: bool,
 }
 
 impl From<&ConnectionConfig> for ConnectionInfo {
@@ -53,6 +91,14 @@ impl From<&ConnectionConfig> for ConnectionInfo {
             bind_dn: c.bind_dn.clone().unwrap_or_default(),
             has_password: c.password.as_deref().is_some_and(|p| !p.is_empty()),
             base_dn: c.base_dn.clone(),
+            ssh: c.ssh.as_ref().map(|s| SshInfo {
+                enabled: s.enabled,
+                host: s.host.clone(),
+                port: s.port,
+                username: s.username.clone(),
+                key_file: s.key_file.clone().unwrap_or_default(),
+                has_password: s.password.as_deref().is_some_and(|p| !p.is_empty()),
+            }),
         }
     }
 }
@@ -61,6 +107,10 @@ pub struct AppState {
     pub connections: Mutex<Vec<ConnectionConfig>>,
     /// 接続済みセッション（接続ID -> Ldap）。操作は直列化するため tokio の Mutex で包む
     pub sessions: Mutex<HashMap<String, Arc<tokio::sync::Mutex<Ldap>>>>,
+    /// 接続中の SSH トンネル（接続ID -> ハンドル）。切断時に止める
+    pub tunnels: Mutex<HashMap<String, TunnelHandle>>,
+    /// 読み込み済みのスキーマ（接続ID -> スキーマ）。切断時に捨てる
+    pub schemas: Mutex<HashMap<String, Arc<crate::schema::Schema>>>,
     /// AES-256-GCM 暗号化鍵（起動時に一度だけ設定）
     pub crypto_key: OnceLock<[u8; 32]>,
 }
@@ -70,6 +120,8 @@ impl AppState {
         Self {
             connections: Mutex::new(Vec::new()),
             sessions: Mutex::new(HashMap::new()),
+            tunnels: Mutex::new(HashMap::new()),
+            schemas: Mutex::new(HashMap::new()),
             crypto_key: OnceLock::new(),
         }
     }

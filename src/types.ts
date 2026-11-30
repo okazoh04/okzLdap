@@ -13,6 +13,27 @@ export interface ConnectionInfo {
   bindDn: string;
   hasPassword: boolean;
   baseDn: string;
+  ssh: SshInfo | null;
+}
+
+/** SSH 設定（パスワード本体は含まない） */
+export interface SshInfo {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username: string;
+  keyFile: string;
+  hasPassword: boolean;
+}
+
+/** SSH 設定の入力。password: undefined=変更しない / ""=削除 / 文字列=設定 */
+export interface SshInput {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username: string;
+  keyFile: string;
+  password?: string;
 }
 
 /** 接続フォームから送る値 */
@@ -27,12 +48,22 @@ export interface ConnectionInput {
   /** undefined=変更しない / ""=削除 / 文字列=設定 */
   password?: string;
   baseDn: string;
+  ssh: SshInput | null;
 }
 
 export interface Attr {
   name: string;
   values: string[];
   binary: boolean;
+}
+
+/** 追加できる属性の候補（サーバーのスキーマ由来） */
+export interface AttrCandidate {
+  name: string;
+  /** MUST（必須） */
+  required: boolean;
+  /** SINGLE-VALUE（値は 1 つだけ） */
+  single: boolean;
 }
 
 export interface EntrySummary {
@@ -56,6 +87,25 @@ export interface OpLog {
 }
 
 export type Scope = "base" | "one" | "sub";
+
+/** LDIF 書き出しの結果（キャンセル時は null） */
+export interface ExportResult {
+  path: string;
+  count: number;
+}
+
+export interface ImportFailure {
+  /** 解析前の失敗では空文字 */
+  dn: string;
+  error: string;
+}
+
+/** LDIF 読み込みの結果（キャンセル時は null） */
+export interface ImportReport {
+  total: number;
+  added: number;
+  failed: ImportFailure[];
+}
 
 /** 中央エリアのタブ */
 export type Tab =

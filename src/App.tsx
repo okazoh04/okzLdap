@@ -6,12 +6,13 @@ import EntryView from "./components/EntryView";
 import SearchView from "./components/SearchView";
 import ConnectionForm from "./components/ConnectionForm";
 import NewEntryDialog from "./components/NewEntryDialog";
+import LdifResultDialog from "./components/LdifResultDialog";
 import QueryLogPanel from "./components/QueryLogPanel";
 import TitleBar, { ResizeHandles } from "./components/TitleBar";
 import About from "./components/About";
 import { useI18n } from "./I18nProvider";
 import { LOCALES, tpl, type Locale } from "./i18n";
-import { parentOf, rdnOf, type ConnectionInfo, type EntrySummary, type OpLog, type Scope, type Tab } from "./types";
+import { parentOf, rdnOf, type ConnectionInfo, type EntrySummary, type OpLog, type Scope, type Tab, ExportResult, ImportReport } from "./types";
 
 const LOG_KEY = "okzldap-oplog";
 const MAX_LOG = 500;
@@ -45,6 +46,7 @@ export default function App() {
   const [form, setForm] = useState<{ target: ConnectionInfo | null } | null>(null);
   const [newEntry, setNewEntry] = useState<{ connectionId: string; parentDn: string } | null>(null);
   const [showAbout, setShowAbout] = useState(false);
+  const [ldifReport, setLdifReport] = useState<ImportReport | null>(null);
   const [seq, setSeq] = useState(0);
 
   const flash = useCallback((text: string, ok: boolean) => setStatus({ text, ok }), []);
@@ -120,6 +122,34 @@ export default function App() {
   const reloadParentOf = (connectionId: string, dn: string) => {
     const parent = parentOf(dn);
     if (parent !== "") reloadNode(connectionId, parent);
+  };
+
+  // ---------- LDIF ----------
+
+  /** base 配下を LDIF に書き出す（保存先はダイアログで選ぶ） */
+  const exportLdif = async (connectionId: string, base: string) => {
+    try {
+      const res = await invoke<ExportResult | null>("export_ldif", { connectionId, baseDn: base });
+      if (res) flash(tpl(t.exportDone, { count: res.count, path: res.path }), true);
+    } catch (e) {
+      flash(errText(e), false);
+    }
+  };
+
+  /** LDIF を読み込み、1 エントリずつ追加する。開いている子一覧は取り直す */
+  const importLdif = async (connectionId: string) => {
+    try {
+      const rep = await invoke<ImportReport | null>("import_ldif", { connectionId });
+      if (!rep) return;
+      flash(tpl(t.importDone, { total: rep.total, added: rep.added, failed: rep.failed.length }), rep.failed.length === 0);
+      setLdifReport(rep);
+      const prefix = `${connectionId}\u0000`;
+      Object.keys(kids)
+        .filter(k => k.startsWith(prefix) && open.has(k))
+        .forEach(k => loadChildren(connectionId, k.slice(prefix.length)));
+    } catch (e) {
+      flash(errText(e), false);
+    }
   };
 
   // ---------- 接続 ----------
@@ -297,6 +327,8 @@ export default function App() {
             onNewEntry={(connectionId, parentDn) => setNewEntry({ connectionId, parentDn })}
             onSearch={openSearch}
             onReload={reloadNode}
+            onExport={exportLdif}
+            onImport={importLdif}
           />
         </div>
 
@@ -388,6 +420,7 @@ export default function App() {
           }}
         />
       )}
+      {ldifReport && <LdifResultDialog report={ldifReport} onClose={() => setLdifReport(null)} />}
       {showAbout && <About onClose={() => setShowAbout(false)} />}
     </div>
   );

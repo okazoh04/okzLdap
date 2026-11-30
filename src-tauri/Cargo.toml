@@ -1,6 +1,6 @@
 [package]
 name = "okzldap"
-version = "0.1.0"
+version = "0.2.0"
 description = "LDAP GUI Client"
 authors = ["Trievo"]
 license = "MIT"
@@ -23,6 +23,10 @@ aes-gcm = "0.10"
 base64 = "0.22"
 anyhow = "1"
 uuid = { version = "1", features = ["v4"] }
+tauri-plugin-dialog = "2"
+russh = "0.46"
+russh-keys = "0.46"
+async-trait = "0.1"
 
 [profile.dev]
 debug = "line-tables-only"

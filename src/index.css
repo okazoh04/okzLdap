@@ -273,10 +273,34 @@ button.winbtn svg {
 .field textarea { width: 100%; min-height: 120px; resize: vertical; font-family: 'Cascadia Mono', 'Consolas', monospace; }
 .check { display: flex; align-items: center; gap: 6px; color: var(--text-sub); font-size: 12px; }
 
+/* 専用ダイアログ（パスワード・写真）の区切り */
+.dlg-section {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--surface2);
+  border-radius: 8px;
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dlg-title { font-size: 12px; font-weight: 600; color: var(--text-sub); }
+.dlg-actions { display: flex; align-items: center; gap: 8px; }
+.dlg-spacer { flex: 1; }
+.dlg-section .field label { font-size: 11px; color: var(--text-muted); }
+.file-pick {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.file-pick:hover { background: var(--surface2); }
+
 /* コンテキストメニュー */
-.ctx-menu { position: fixed; z-index: 600; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 4px; min-width: 160px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
-.ctx-menu button { display: block; width: 100%; text-align: left; background: none; border-radius: 4px; min-height: 24px; }
-.ctx-menu button.danger { color: var(--red); }
 
 /* 下部の操作ログ・ステータスバー */
 .statusbar { height: 24px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: var(--bg3); border-top: 1px solid var(--border); color: var(--text-sub); font-size: 11px; }
@@ -300,3 +324,31 @@ button.winbtn svg {
 .grid td input:hover { border-color: var(--border); }
 .grid td input:focus { background: var(--bg3); border-color: var(--accent); }
 .grid td input.mono { font-family: 'Cascadia Mono', 'Consolas', 'Noto Sans Mono CJK JP', monospace; }
+
+/* 接続フォームのセクション（okzMongo と同じ見た目） */
+.form-section { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.form-section:last-child { border-bottom: none; }
+.form-section-title { color: var(--accent); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* サイドバーの接続行（okzMongo の接続行と同じ: 横一列・名前は省略表示） */
+.conn-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.conn-dot { font-size: 11px; flex-shrink: 0; }
+.conn-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* サイドバーの接続行（okzMongo と同じ並び） */
+.modal-head { display: flex; align-items: center; gap: 8px; }

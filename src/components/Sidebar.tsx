@@ -1,5 +1,6 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { useI18n } from "../I18nProvider";
+import ContextMenu from "./ContextMenu";
 import { rdnOf } from "../types";
 import type { ConnectionInfo, EntrySummary } from "../types";
 
@@ -29,6 +30,10 @@ export interface SidebarProps {
   onNewEntry: (connectionId: string, parentDn: string) => void;
   onSearch: (connectionId: string, base: string) => void;
   onReload: (connectionId: string, dn: string) => void;
+  /** base 配下を LDIF に書き出す */
+  onExport: (connectionId: string, base: string) => void;
+  /** LDIF を読み込んで追加する */
+  onImport: (connectionId: string) => void;
 }
 
 interface MenuState {
@@ -41,26 +46,30 @@ export default function Sidebar(p: SidebarProps) {
   const { t } = useI18n();
   const [menu, setMenu] = useState<MenuState | null>(null);
 
-  // メニューは外側クリック・Esc・スクロールで閉じる
-  useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", close);
-    return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", close);
-    };
-  }, [menu]);
-
   const openMenu = (e: MouseEvent, items: MenuState["items"]) => {
     e.preventDefault();
     e.stopPropagation();
     setMenu({ x: e.clientX, y: e.clientY, items });
   };
+
+  /** 接続の基点 DN 一覧（設定があればそれだけ、なければ namingContexts） */
+  const roots = (c: ConnectionInfo): string[] => (c.baseDn ? [c.baseDn] : (p.contexts[c.id] ?? []));
+
+  /** 接続行のメニュー（右クリックと「…」で共通） */
+  const connMenuItems = (c: ConnectionInfo, connected: boolean): MenuState["items"] => [
+    connected
+      ? { label: t.disconnect, run: () => p.onDisconnect(c) }
+      : { label: t.connect, run: () => p.onConnect(c) },
+    ...(connected ? [
+      ...roots(c).map(root => ({
+        label: roots(c).length > 1 ? `${t.exportTree} (${root})` : t.exportTree,
+        run: () => p.onExport(c.id, root),
+      })),
+      { label: t.importLdif, run: () => p.onImport(c.id) },
+    ] : []),
+    { label: t.editConnection, run: () => p.onEditConnection(c) },
+    { label: t.deleteConnection, danger: true, run: () => p.onDeleteConnection(c) },
+  ];
 
   /** 1 ノード分の行と、展開中なら子の行（再帰） */
   const renderNode = (connectionId: string, dn: string, depth: number, hasChildren?: boolean | null): ReactNode => {
@@ -84,6 +93,7 @@ export default function Sidebar(p: SidebarProps) {
             { label: t.newEntry, run: () => p.onNewEntry(connectionId, dn) },
             { label: t.searchHere, run: () => p.onSearch(connectionId, dn) },
             { label: t.refreshNode, run: () => p.onReload(connectionId, dn) },
+            { label: t.exportSubtree, run: () => p.onExport(connectionId, dn) },
           ])}
         >
           {canExpand ? (
@@ -116,10 +126,13 @@ export default function Sidebar(p: SidebarProps) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-      <div className="toolbar">
-        <span style={{ fontWeight: 600 }}>{t.connections}</span>
-        <span style={{ flex: 1 }} />
-        <button onClick={p.onNewConnection}>{t.newConnection}</button>
+      <div style={{
+        display: "flex", alignItems: "center",
+        padding: "8px 10px", borderBottom: "1px solid var(--border)",
+        background: "var(--bg3)", flexShrink: 0,
+      }}>
+        <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 13, flex: 1 }}>{t.connections}</span>
+        <button className="primary" onClick={p.onNewConnection} style={{ fontSize: 12, padding: "4px 10px" }}>+ {t.addConnection}</button>
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: "4px 4px 8px" }}>
@@ -136,28 +149,41 @@ export default function Sidebar(p: SidebarProps) {
           return (
             <div key={c.id} style={{ marginBottom: 2 }}>
               <div
-                className="tree-row"
-                style={{ paddingLeft: 6, height: 24, fontWeight: 600 }}
+                className="conn-row"
                 title={`${c.host}:${c.port}`}
                 onDoubleClick={() => (connected ? p.onDisconnect(c) : p.onConnect(c))}
-                onContextMenu={e => openMenu(e, [
-                  connected
-                    ? { label: t.disconnect, run: () => p.onDisconnect(c) }
-                    : { label: t.connect, run: () => p.onConnect(c) },
-                  { label: t.editConnection, run: () => p.onEditConnection(c) },
-                  { label: t.deleteConnection, danger: true, run: () => p.onDeleteConnection(c) },
-                ])}
+                onContextMenu={e => openMenu(e, connMenuItems(c, connected))}
               >
-                <button
-                  className="tree-arrow btn"
-                  onClick={e => { e.stopPropagation(); connected ? p.onDisconnect(c) : p.onConnect(c); }}
-                  title={connected ? t.disconnect : t.connect}
-                  style={{ width: 14 }}
-                >
+                <span className="conn-dot" style={{ color: connected ? "var(--green)" : "var(--text-muted)" }}>
                   {connected ? "●" : "○"}
+                </span>
+                <span className="conn-name" style={{ color: connected ? "var(--text)" : "var(--text-muted)" }}>{c.name}</span>
+                {connected && (
+                  <button
+                    onClick={() => roots.forEach(dn => p.onReload(c.id, dn))}
+                    style={{ fontSize: 13, padding: "3px 7px", background: "none", flexShrink: 0 }}
+                    title={t.refreshNode}
+                  >↻</button>
+                )}
+                {connected ? (
+                  <button onClick={() => p.onDisconnect(c)} style={{ fontSize: 12, padding: "4px 10px", color: "var(--red)", flexShrink: 0 }}>
+                    {t.disconnect}
+                  </button>
+                ) : (
+                  <button className="primary" onClick={() => p.onConnect(c)} style={{ fontSize: 12, padding: "4px 10px", flexShrink: 0 }}>
+                    {t.connect}
+                  </button>
+                )}
+                <button
+                  onClick={e => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setMenu({ x: rect.right - 150, y: rect.bottom + 2, items: connMenuItems(c, connected) });
+                  }}
+                  style={{ fontSize: 12, padding: "4px 9px", flexShrink: 0, lineHeight: 1, display: "flex", alignItems: "center" }}
+                  title={t.moreActions}
+                >
+                  ⋯
                 </button>
-                <span className="tree-label" style={{ color: connected ? "var(--green)" : "var(--text)" }}>{c.name}</span>
-                <span className="hint ellipsis" style={{ marginLeft: "auto", maxWidth: 110 }}>{c.host}</span>
               </div>
               {connected && roots.map(dn => renderNode(c.id, dn, 1))}
             </div>
@@ -166,17 +192,12 @@ export default function Sidebar(p: SidebarProps) {
       </div>
 
       {menu && (
-        <div className="ctx-menu" style={{ left: menu.x, top: menu.y }} onMouseDown={e => e.stopPropagation()}>
-          {menu.items.map(it => (
-            <button
-              key={it.label}
-              className={it.danger ? "danger" : undefined}
-              onClick={() => { setMenu(null); it.run(); }}
-            >
-              {it.label}
-            </button>
-          ))}
-        </div>
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menu.items.map(it => ({ label: it.label, danger: it.danger, onClick: it.run }))}
+          onClose={() => setMenu(null)}
+        />
       )}
     </div>
   );
