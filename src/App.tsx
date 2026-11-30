@@ -12,13 +12,15 @@ import TitleBar, { ResizeHandles } from "./components/TitleBar";
 import About from "./components/About";
 import { useI18n } from "./I18nProvider";
 import { LOCALES, tpl, type Locale } from "./i18n";
+import { localizeError } from "./errors";
+import type { Messages } from "./locales/ja";
 import { parentOf, rdnOf, type ConnectionInfo, type EntrySummary, type OpLog, type Scope, type Tab, ExportResult, ImportReport } from "./types";
 
 const LOG_KEY = "okzldap-oplog";
 const MAX_LOG = 500;
 
-function errText(e: unknown): string {
-  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+function errText(t: Messages, e: unknown): string {
+  return localizeError(t, e);
 }
 
 /** 接続 ID を含むキーを持つ要素を取り除く（接続の切断・削除時の掃除用） */
@@ -60,7 +62,7 @@ export default function App() {
       setConnections(list);
       setConnectedIds(ids);
     } catch (e) {
-      flash(errText(e), false);
+      flash(errText(t, e), false);
     }
   }, [flash]);
 
@@ -98,7 +100,7 @@ export default function App() {
       const list = await invoke<EntrySummary[]>("list_children", { connectionId, dn });
       setKids(prev => ({ ...prev, [k]: list }));
     } catch (e) {
-      flash(errText(e), false);
+      flash(errText(t, e), false);
     } finally {
       setLoading(s => setFlag(s, k, false));
     }
@@ -132,7 +134,7 @@ export default function App() {
       const res = await invoke<ExportResult | null>("export_ldif", { connectionId, baseDn: base });
       if (res) flash(tpl(t.exportDone, { count: res.count, path: res.path }), true);
     } catch (e) {
-      flash(errText(e), false);
+      flash(errText(t, e), false);
     }
   };
 
@@ -148,7 +150,7 @@ export default function App() {
         .filter(k => k.startsWith(prefix) && open.has(k))
         .forEach(k => loadChildren(connectionId, k.slice(prefix.length)));
     } catch (e) {
-      flash(errText(e), false);
+      flash(errText(t, e), false);
     }
   };
 
@@ -161,7 +163,7 @@ export default function App() {
       setConnectedIds(prev => [...prev.filter(x => x !== c.id), c.id]);
       flash(tpl(t.connected, { count: c.baseDn ? 1 : ctx.length }), true);
     } catch (e) {
-      flash(`${t.connectFailed}: ${errText(e)}`, false);
+      flash(`${t.connectFailed}: ${errText(t, e)}`, false);
     }
   };
 
@@ -187,7 +189,7 @@ export default function App() {
       forgetConnection(c.id);
       flash(t.disconnected, true);
     } catch (e) {
-      flash(errText(e), false);
+      flash(errText(t, e), false);
     }
   };
 
@@ -199,7 +201,7 @@ export default function App() {
       forgetConnection(c.id);
       flash(t.connectionDeleted, true);
     } catch (e) {
-      flash(errText(e), false);
+      flash(errText(t, e), false);
     }
   };
 

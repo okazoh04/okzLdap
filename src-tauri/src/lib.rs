@@ -1,5 +1,6 @@
 mod commands;
 mod crypto;
+mod errors;
 mod ldap_ops;
 mod ldif;
 mod schema;

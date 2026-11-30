@@ -1,5 +1,6 @@
 //! LDIF（RFC 2849）の書き出しと読み込み。LDAP 通信には依存しない純粋な変換処理。
 //! 1 エントリ = 1 ブロック（空行区切り）。
+use crate::errors::err;
 use crate::ldap_ops::EntryData;
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 
@@ -128,16 +129,16 @@ fn blocks(text: &str) -> Vec<(usize, Vec<String>)> {
 
 /// "name: value" / "name:: base64" を (名前, base64 か, 値の部分) に分ける
 fn split_line(line: &str) -> Result<(&str, bool, &str), String> {
-    let idx = line.find(':').ok_or_else(|| format!("':' がありません: {line}"))?;
+    let idx = line.find(':').ok_or_else(|| err("errLdifNoColon", &[&line]))?;
     let name = &line[..idx];
     if name.is_empty() {
-        return Err("属性名が空です".to_string());
+        return Err(err("errLdifNoName", &[]));
     }
     let rest = &line[idx + 1..];
     if let Some(b64) = rest.strip_prefix(':') {
         Ok((name, true, b64.trim_start()))
     } else if rest.starts_with('<') {
-        Err("URL 形式の値（name:<）は未対応です".to_string())
+        Err(err("errLdifUrl", &[]))
     } else {
         Ok((name, false, rest.strip_prefix(' ').unwrap_or(rest)))
     }
@@ -149,15 +150,15 @@ fn parse_block(lines: &[String]) -> Result<Record, String> {
     for line in lines {
         let (name, b64, value) = split_line(line)?;
         let bytes = if b64 {
-            B64.decode(value.trim()).map_err(|e| format!("base64 が不正です ({name}): {e}"))?
+            B64.decode(value.trim()).map_err(|e| err("errLdifBase64", &[&name, &e]))?
         } else {
             value.as_bytes().to_vec()
         };
         if name.eq_ignore_ascii_case("dn") {
-            dn = Some(String::from_utf8(bytes).map_err(|_| "dn が UTF-8 ではありません".to_string())?);
+            dn = Some(String::from_utf8(bytes).map_err(|_| err("errLdifDnUtf8", &[]))?);
         } else if name.eq_ignore_ascii_case("changetype") {
             if value.trim() != "add" {
-                return Err(format!("changetype は add のみ対応しています: {}", value.trim()));
+                return Err(err("errLdifChangetype", &[&value.trim()]));
             }
         } else if let Some((_, vals)) = attrs.iter_mut().find(|(n, _)| n.eq_ignore_ascii_case(name)) {
             vals.push(bytes);
@@ -165,7 +166,7 @@ fn parse_block(lines: &[String]) -> Result<Record, String> {
             attrs.push((name.to_string(), vec![bytes]));
         }
     }
-    let dn = dn.ok_or_else(|| "dn がありません".to_string())?;
+    let dn = dn.ok_or_else(|| err("errLdifNoDn", &[]))?;
     Ok(Record { dn, attrs })
 }
 
@@ -175,7 +176,7 @@ pub fn parse(text: &str) -> Vec<Result<Record, String>> {
     blocks(text)
         .into_iter()
         .filter(|(_, lines)| !(lines.len() == 1 && lines[0].to_ascii_lowercase().starts_with("version:")))
-        .map(|(start, lines)| parse_block(&lines).map_err(|e| format!("{start} 行目付近: {e}")))
+        .map(|(start, lines)| parse_block(&lines).map_err(|e| err("errLdifBlock", &[&start, &e])))
         .collect()
 }
 

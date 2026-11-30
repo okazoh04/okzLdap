@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import Modal from "./Modal";
 import { useI18n } from "../I18nProvider";
+import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import type { ConnectionInfo, ConnectionInput, Security, SshInput } from "../types";
 
@@ -13,10 +14,6 @@ interface Props {
 }
 
 const DEFAULT_PORT: Record<Security, number> = { none: 389, starttls: 389, ldaps: 636 };
-
-function errText(e: unknown): string {
-  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-}
 
 export default function ConnectionForm({ initial, onSaved, onClose }: Props) {
   const { t } = useI18n();
@@ -86,7 +83,7 @@ export default function ConnectionForm({ initial, onSaved, onClose }: Props) {
       const path = await invoke<string | null>("pick_key_file");
       if (path) setKeyFile(path);
     } catch (e) {
-      setMessage({ ok: false, text: errText(e) });
+      setMessage({ ok: false, text: localizeError(t, e) });
     }
   };
 
@@ -114,7 +111,7 @@ export default function ConnectionForm({ initial, onSaved, onClose }: Props) {
       const contexts = await invoke<string[]>("test_connection", { input: buildInput() });
       setMessage({ ok: true, text: tpl(t.testOk, { contexts: contexts.join(", ") || "-" }) });
     } catch (e) {
-      setMessage({ ok: false, text: `${t.testFailed}: ${errText(e)}` });
+      setMessage({ ok: false, text: `${t.testFailed}: ${localizeError(t, e)}` });
     } finally {
       setBusy(false);
     }
@@ -128,7 +125,7 @@ export default function ConnectionForm({ initial, onSaved, onClose }: Props) {
       const saved = await invoke<ConnectionInfo>("save_connection", { input: buildInput() });
       onSaved(saved);
     } catch (e) {
-      setMessage({ ok: false, text: errText(e) });
+      setMessage({ ok: false, text: localizeError(t, e) });
       setBusy(false);
     }
   };

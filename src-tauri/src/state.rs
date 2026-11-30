@@ -1,4 +1,5 @@
 use crate::ssh_tunnel::TunnelHandle;
+use crate::errors::err;
 use ldap3::Ldap;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -140,6 +141,6 @@ impl AppState {
             .unwrap()
             .get(id)
             .cloned()
-            .ok_or_else(|| "未接続です。先に接続してください。".to_string())
+            .ok_or_else(|| err("errNotConnected", &[]))
     }
 }

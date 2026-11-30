@@ -1,4 +1,5 @@
 //! LDAP 通信の実処理（Tauri 非依存）。接続・検索・参照・追加・変更・削除を行う。
+use crate::errors::err;
 use crate::state::ConnectionConfig;
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ldap3::{drive, Ldap, LdapConnAsync, LdapConnSettings, Mod, Scope, SearchEntry};
@@ -54,7 +55,7 @@ pub async fn run<T>(
     fut: impl Future<Output = ldap3::result::Result<T>>,
 ) -> Result<T, String> {
     match tokio::time::timeout(OP_TIMEOUT, fut).await {
-        Err(_) => Err("応答がタイムアウトしました".to_string()),
+        Err(_) => Err(err("errOpTimeout", &[])),
         Ok(Err(e)) => Err(e.to_string()),
         Ok(Ok(v)) => Ok(v),
     }
@@ -87,8 +88,8 @@ async fn open(cfg: &ConnectionConfig) -> Result<Ldap, String> {
         LdapConnAsync::with_settings(settings, &build_url(cfg)),
     )
     .await
-    .map_err(|_| "サーバーへの接続がタイムアウトしました".to_string())?
-    .map_err(|e| format!("サーバーへの接続に失敗しました: {e}"))?;
+    .map_err(|_| err("errConnTimeout", &[]))?
+    .map_err(|e| err("errConnFailed", &[&e]))?;
     drive!(conn);
     Ok(ldap)
 }
@@ -99,7 +100,7 @@ pub async fn connect(cfg: &ConnectionConfig, password: Option<&str>) -> Result<L
     if let Some(dn) = cfg.bind_dn.as_deref().filter(|s| !s.is_empty()) {
         run(async { ldap.simple_bind(dn, password.unwrap_or("")).await?.success() })
             .await
-            .map_err(|e| format!("認証に失敗しました: {e}"))?;
+            .map_err(|e| err("errAuthFailed", &[&e]))?;
     }
     Ok(ldap)
 }
@@ -109,16 +110,16 @@ pub async fn connect(cfg: &ConnectionConfig, password: Option<&str>) -> Result<L
 pub async fn verify_password(cfg: &ConnectionConfig, dn: &str, password: &str) -> Result<bool, String> {
     // 空のパスワードは匿名バインドとして成功することがあるため拒否する
     if password.is_empty() {
-        return Err("パスワードが空です".to_string());
+        return Err(err("errPasswordEmpty", &[]));
     }
     let mut ldap = open(cfg).await?;
     let res = run(async { ldap.simple_bind(dn, password).await }).await;
     let _ = run(async { ldap.unbind().await }).await;
-    let res = res.map_err(|e| format!("認証確認に失敗しました: {e}"))?;
+    let res = res.map_err(|e| err("errAuthCheck", &[&e]))?;
     match res.rc {
         0 => Ok(true),
         49 => Ok(false),
-        _ => Err(format!("認証確認に失敗しました: {}", res.text)),
+        _ => Err(err("errAuthCheck", &[&res.text])),
     }
 }
 
@@ -132,14 +133,14 @@ pub async fn set_password(ldap: &mut Ldap, dn: &str, password: Option<&str>) -> 
     run(async { ldap.modify(dn, mods).await?.success() })
         .await
         .map(|_| ())
-        .map_err(|e| format!("パスワードの更新に失敗しました: {e}"))
+        .map_err(|e| err("errPasswordUpdate", &[&e]))
 }
 
 /// jpegPhoto を置き換える。None なら属性を削除する
 pub async fn set_photo(ldap: &mut Ldap, dn: &str, data: Option<&[u8]>) -> Result<(), String> {
     if let Some(d) = data {
         if d.len() > PHOTO_MAX_BYTES {
-            return Err("写真は 1 MB 以下にしてください".to_string());
+            return Err(err("errPhotoTooLarge", &[]));
         }
     }
     let values: HashSet<Vec<u8>> = data
@@ -150,7 +151,7 @@ pub async fn set_photo(ldap: &mut Ldap, dn: &str, data: Option<&[u8]>) -> Result
     run(async { ldap.modify(dn, mods).await?.success() })
         .await
         .map(|_| ())
-        .map_err(|e| format!("写真の更新に失敗しました: {e}"))
+        .map_err(|e| err("errPhotoUpdate", &[&e]))
 }
 
 /// ルート DSE から namingContexts（接続可能なベース DN）を取得する
@@ -226,7 +227,7 @@ pub async fn get_entry(ldap: &mut Ldap, dn: &str) -> Result<EntryData, String> {
         .into_iter()
         .next()
         .map(SearchEntry::construct)
-        .ok_or_else(|| "エントリが見つかりません".to_string())?;
+        .ok_or_else(|| err("errEntryMissing", &[]))?;
     Ok(EntryData { dn: entry.dn.clone(), attributes: to_attrs(entry) })
 }
 
@@ -267,14 +268,14 @@ pub async fn save_entry(
     let mut mods: Vec<Mod<String>> = Vec::new();
     for a in updated {
         if a.name.trim().is_empty() {
-            return Err("属性名が空の行があります".to_string());
+            return Err(err("errAttrNameEmpty", &[]));
         }
         match before.get(&key(&a.name)) {
             None => mods.push(Mod::Add(a.name.clone(), to_set(&a.values))),
             Some(old) => {
                 if old.binary || a.binary {
                     if old.values != a.values {
-                        return Err(format!("バイナリ属性 {} は編集できません", a.name));
+                        return Err(err("errBinaryEdit", &[&a.name]));
                     }
                     continue;
                 }
@@ -287,7 +288,7 @@ pub async fn save_entry(
     for a in original {
         if !after.contains_key(&key(&a.name)) {
             if a.binary {
-                return Err(format!("バイナリ属性 {} は削除できません", a.name));
+                return Err(err("errBinaryDelete", &[&a.name]));
             }
             mods.push(Mod::Replace(a.name.clone(), HashSet::new()));
         }
@@ -299,7 +300,7 @@ pub async fn save_entry(
     }
     run(async { ldap.modify(dn, mods).await?.success() })
         .await
-        .map_err(|e| format!("保存に失敗しました: {e}"))?;
+        .map_err(|e| err("errSave", &[&e]))?;
     Ok(count)
 }
 
@@ -318,15 +319,15 @@ pub async fn add_entry(ldap: &mut Ldap, dn: &str, attributes: &[Attr]) -> Result
     run(async { ldap.add(dn, attrs).await?.success() })
         .await
         .map(|_| ())
-        .map_err(|e| format!("追加に失敗しました: {e}"))
+        .map_err(|e| err("errAdd", &[&e]))
 }
 
 /// LDIF 出力用に、base 配下（base 自身を含む）の全エントリを取得する。件数に上限は掛けない
 pub async fn export_tree(ldap: &mut Ldap, base: &str) -> Result<Vec<EntryData>, String> {
     let search = async { ldap.search(base, Scope::Subtree, "(objectClass=*)", vec!["*"]).await?.success() };
     let (entries, _) = match tokio::time::timeout(EXPORT_TIMEOUT, search).await {
-        Err(_) => return Err("エクスポートがタイムアウトしました".to_string()),
-        Ok(Err(e)) => return Err(format!("エクスポートに失敗しました: {e}")),
+        Err(_) => return Err(err("errExportTimeout", &[])),
+        Ok(Err(e)) => return Err(err("errExport", &[&e])),
         Ok(Ok(v)) => v,
     };
     Ok(entries
@@ -347,7 +348,7 @@ pub async fn add_raw(ldap: &mut Ldap, dn: &str, attrs: &[(String, Vec<Vec<u8>>)]
     run(async { ldap.add(dn, attrs).await?.success() })
         .await
         .map(|_| ())
-        .map_err(|e| format!("追加に失敗しました: {e}"))
+        .map_err(|e| err("errAdd", &[&e]))
 }
 
 /// エントリを削除する（子エントリがあればサーバーがエラーを返す）
@@ -355,5 +356,5 @@ pub async fn delete_entry(ldap: &mut Ldap, dn: &str) -> Result<(), String> {
     run(async { ldap.delete(dn).await?.success() })
         .await
         .map(|_| ())
-        .map_err(|e| format!("削除に失敗しました: {e}"))
+        .map_err(|e| err("errDelete", &[&e]))
 }

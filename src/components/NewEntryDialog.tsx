@@ -2,6 +2,7 @@ import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import Modal from "./Modal";
 import { useI18n } from "../I18nProvider";
+import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import type { Attr } from "../types";
 
@@ -49,7 +50,7 @@ export default function NewEntryDialog({ connectionId, parentDn, onCreated, onCl
       await invoke("add_entry", { connectionId, dn: dn.trim(), attributes: parsed.attrs });
       onCreated(dn.trim());
     } catch (e) {
-      setError(String(e));
+      setError(localizeError(t, e));
       setBusy(false);
     }
   };

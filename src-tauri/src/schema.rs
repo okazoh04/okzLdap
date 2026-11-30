@@ -1,5 +1,6 @@
 //! サーバーのスキーマ（subschema）を読み、エントリに追加できる属性を求める。
 //! objectClass の SUP 連鎖をたどって MUST / MAY を集める（RFC 4512）。
+use crate::errors::err;
 use crate::ldap_ops::run;
 use ldap3::{Ldap, Scope, SearchEntry};
 use serde::Serialize;
@@ -134,7 +135,7 @@ impl Schema {
             .into_iter()
             .map(SearchEntry::construct)
             .find_map(|e| attr_values(&e, "subschemaSubentry").into_iter().next())
-            .ok_or_else(|| "サーバーがスキーマ情報を返しませんでした".to_string())?;
+            .ok_or_else(|| err("errSchemaMissing", &[]))?;
 
         let (entries, _) = run(async {
             ldap.search(&subschema, Scope::Base, "(objectClass=*)", vec!["objectClasses", "attributeTypes"])
@@ -146,7 +147,7 @@ impl Schema {
             .into_iter()
             .map(SearchEntry::construct)
             .next()
-            .ok_or_else(|| "スキーマのエントリが見つかりません".to_string())?;
+            .ok_or_else(|| err("errSchemaEntryMissing", &[]))?;
 
         let mut classes = HashMap::new();
         for def in attr_values(&entry, "objectClasses") {

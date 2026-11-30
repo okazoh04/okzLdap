@@ -1,4 +1,5 @@
 //! Tauri コマンド（フロントから invoke される入口）。接続設定の永続化と操作ログの発行もここで行う。
+use crate::errors::err;
 use crate::crypto;
 use crate::ldif;
 use crate::ldap_ops::{self, Attr, EntryData, EntrySummary, OpLog};
@@ -126,10 +127,10 @@ pub fn save_connection(
     input: ConnectionInput,
 ) -> Result<ConnectionInfo, String> {
     if input.name.trim().is_empty() || input.host.trim().is_empty() {
-        return Err("名前とホストは必須です".to_string());
+        return Err(err("errNameHostRequired", &[]));
     }
     if !matches!(input.security.as_str(), "none" | "starttls" | "ldaps") {
-        return Err("不明な接続方式です".to_string());
+        return Err(err("errUnknownSecurity", &[]));
     }
     let key = *state.key();
     let bind_dn = Some(input.bind_dn.trim().to_string()).filter(|s| !s.is_empty());
@@ -227,7 +228,7 @@ pub async fn test_connection(
 
 #[tauri::command]
 pub async fn connect(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<Vec<String>, String> {
-    let cfg = state.find(&id).ok_or("接続設定が見つかりません")?;
+    let cfg = state.find(&id).ok_or(err("errConnNotFound", &[]))?;
     let key = *state.key();
     let password = cfg.password.as_deref().and_then(|e| crypto::decrypt(&key, e));
     let outcome = logged(&app, &id, "connect", "", &cfg.host, establish(&key, &cfg, password.as_deref())).await;
@@ -371,7 +372,7 @@ pub async fn verify_password(
     dn: String,
     password: String,
 ) -> Result<bool, String> {
-    let cfg = state.find(&connection_id).ok_or("接続設定が見つかりません")?;
+    let cfg = state.find(&connection_id).ok_or(err("errConnNotFound", &[]))?;
     let key = *state.key();
     logged(&app, &connection_id, "verify", &dn, "", async {
         let (routed, tunnel) = open_route(&key, &cfg).await?;
@@ -410,7 +411,7 @@ pub async fn set_photo(
     data: Option<String>,
 ) -> Result<(), String> {
     let bytes = match data.as_deref().filter(|s| !s.is_empty()) {
-        Some(s) => Some(B64.decode(s).map_err(|e| format!("画像データが不正です: {e}"))?),
+        Some(s) => Some(B64.decode(s).map_err(|e| err("errImageInvalid", &[&e]))?),
         None => None,
     };
     let sess = state.session(&connection_id)?;
@@ -495,7 +496,7 @@ pub async fn export_ldif(
     .await?;
     let count = entries.len();
     std::fs::write(&path, ldif::encode(&entries))
-        .map_err(|e| format!("ファイルを書き込めませんでした: {e}"))?;
+        .map_err(|e| err("errFileWrite", &[&e]))?;
     Ok(Some(ExportResult { path: path.display().to_string(), count }))
 }
 
@@ -511,7 +512,7 @@ pub async fn import_ldif(
     let Some(path) = pick_open_path(&app).await else {
         return Ok(None);
     };
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("ファイルを読み込めませんでした: {e}"))?;
+    let text = std::fs::read_to_string(&path).map_err(|e| err("errFileRead", &[&e]))?;
 
     let mut report = ImportReport { total: 0, added: 0, failed: Vec::new() };
     let mut records = Vec::new();
@@ -577,7 +578,7 @@ async fn open_route(key: &[u8; 32], cfg: &ConnectionConfig) -> Result<(Connectio
         cfg.port,
     )
     .await
-    .map_err(|e| format!("SSH トンネルの確立に失敗しました: {e}"))?;
+    .map_err(|e| err("errSshTunnel", &[&e]))?;
     let mut routed = cfg.clone();
     routed.host = "127.0.0.1".to_string();
     routed.port = tunnel.local_port;

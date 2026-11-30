@@ -12,14 +12,20 @@ interface I18nValue {
 
 const Ctx = createContext<I18nValue | null>(null);
 
+/** 保存済みの言語（未保存・不明なら navigator.language から判定。okzMongo と同じ順序） */
 function initialLocale(): Locale {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "ja" || saved === "en") return saved;
+    if (saved && saved in LOCALES) return saved as Locale;
   } catch {
     // 保存領域が使えない環境では自動判定に任せる
   }
-  return navigator.language.toLowerCase().startsWith("ja") ? "ja" : "en";
+  const lang = navigator.language;
+  if (lang.startsWith("zh-TW") || lang.startsWith("zh-HK")) return "zh-TW";
+  if (lang.startsWith("zh")) return "zh-CN";
+  if (lang.startsWith("ko")) return "ko";
+  if (lang.startsWith("ja")) return "ja";
+  return "en";
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {

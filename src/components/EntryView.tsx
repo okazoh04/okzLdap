@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../I18nProvider";
+import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import type { Attr, AttrCandidate, EntryData } from "../types";
 import SpecialAttrDialog, { isSpecialAttr, type Specials } from "./SpecialAttrDialog";
@@ -92,7 +93,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
       setOriginal(data.attributes.filter(a => !isSpecialAttr(a.name)));
       setRows(attrsToRows(data.attributes, nextKey));
     } catch (e) {
-      setLoadError(String(e));
+      setLoadError(localizeError(t, e));
     }
   }, [connectionId, dn, nextKey]);
 
@@ -102,7 +103,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
       const data = await invoke<EntryData>("get_entry", { connectionId, dn });
       setSpecials(specialsOf(data.attributes));
     } catch (e) {
-      onStatus(String(e), false);
+      onStatus(localizeError(t, e), false);
     }
   }, [connectionId, dn, onStatus]);
 
@@ -128,7 +129,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
     setAssistError(null);
     invoke<AttrCandidate[]>("list_attr_candidates", { connectionId, objectClasses: ocKey.split("\n") })
       .then(list => { if (!cancelled) setCandidates(list); })
-      .catch(e => { if (!cancelled) { setCandidates([]); setAssistError(String(e)); } });
+      .catch(e => { if (!cancelled) { setCandidates([]); setAssistError(localizeError(t, e)); } });
     return () => { cancelled = true; };
   }, [connectionId, ocKey]);
 
@@ -163,7 +164,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
       await load();
       onChanged(dn);
     } catch (e) {
-      onStatus(String(e), false);
+      onStatus(localizeError(t, e), false);
     } finally {
       setBusy(false);
     }
@@ -177,7 +178,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
       onStatus(t.entryDeleted, true);
       onDeleted(dn);
     } catch (e) {
-      onStatus(String(e), false);
+      onStatus(localizeError(t, e), false);
       setBusy(false);
     }
   };

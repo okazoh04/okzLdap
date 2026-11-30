@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../I18nProvider";
+import { localizeError } from "../errors";
 import Modal from "./Modal";
 
 /** 値欄から専用ダイアログで編集する属性名（小文字で比較） */
@@ -53,7 +54,7 @@ function PasswordDialog({ connectionId, dn, specials, onClose, onChanged }: Prop
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
-    try { await fn(); } catch (e) { setMsg({ text: String(e), ok: false }); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setMsg({ text: localizeError(t, e), ok: false }); } finally { setBusy(false); }
   };
 
   const setPassword = () => run(async () => {
@@ -158,7 +159,7 @@ function PhotoDialog({ connectionId, dn, specials, onClose, onChanged }: Props) 
       setMsg({ text: okText, ok: true });
       onChanged();
     } catch (e) {
-      setMsg({ text: String(e), ok: false });
+      setMsg({ text: localizeError(t, e), ok: false });
     } finally {
       setBusy(false);
     }

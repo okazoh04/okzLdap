@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../I18nProvider";
+import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import { rdnOf, type EntrySummary, type Scope } from "../types";
 
@@ -33,7 +34,7 @@ export default function SearchView({ connectionId, initialBase, initialScope, in
       setResults(rs);
     } catch (e) {
       setResults(null);
-      onStatus(String(e), false);
+      onStatus(localizeError(t, e), false);
     } finally {
       setBusy(false);
     }

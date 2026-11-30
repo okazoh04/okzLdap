@@ -1,5 +1,6 @@
 //! SSH ローカルポートフォワード（russh）。接続先 LDAP への TCP を SSH 経由に中継し、
 //! 127.0.0.1 の空きポートで待ち受ける。okzMongo の ssh_tunnel.rs を移植したもの。
+use crate::errors::err;
 use async_trait::async_trait;
 use russh::client;
 use russh::ChannelMsg;
@@ -54,31 +55,31 @@ pub async fn start_tunnel(ssh: &SshParams<'_>, remote_host: &str, remote_port: u
     let config = Arc::new(client::Config::default());
     let mut handle = timeout(SSH_STEP_TIMEOUT, client::connect_stream(config, stream, IgnoreHostKey))
         .await
-        .map_err(|_| "SSH ハンドシェイクがタイムアウトしました".to_string())?
-        .map_err(|e| format!("SSH ハンドシェイク: {e}"))?;
+        .map_err(|_| err("errSshHandshakeTimeout", &[]))?
+        .map_err(|e| err("errSshHandshake", &[&e]))?;
 
     let authenticated = if let Some(path) = ssh.key_file.filter(|s| !s.is_empty()) {
         let expanded = expand_tilde(path);
-        let key = russh_keys::load_secret_key(&expanded, None).map_err(|e| format!("鍵ファイル {expanded}: {e}"))?;
+        let key = russh_keys::load_secret_key(&expanded, None).map_err(|e| err("errSshKeyLoad", &[&expanded, &e]))?;
         timeout(SSH_STEP_TIMEOUT, handle.authenticate_publickey(ssh.username, Arc::new(key)))
             .await
-            .map_err(|_| "公開鍵認証の応答がタイムアウトしました".to_string())?
-            .map_err(|e| format!("公開鍵認証: {e}"))?
+            .map_err(|_| err("errSshPubkeyTimeout", &[]))?
+            .map_err(|e| err("errSshPubkey", &[&e]))?
     } else if let Some(pw) = ssh.password.filter(|s| !s.is_empty()) {
         timeout(SSH_STEP_TIMEOUT, handle.authenticate_password(ssh.username, pw))
             .await
-            .map_err(|_| "パスワード認証の応答がタイムアウトしました".to_string())?
-            .map_err(|e| format!("パスワード認証: {e}"))?
+            .map_err(|_| err("errSshPasswordTimeout", &[]))?
+            .map_err(|e| err("errSshPassword", &[&e]))?
     } else {
-        return Err("SSH の鍵ファイルかパスワードを指定してください（エージェント認証は未対応です）".to_string());
+        return Err(err("errSshNoAuth", &[]));
     };
     if !authenticated {
-        return Err("SSH の認証情報を確認してください".to_string());
+        return Err(err("errSshAuthDenied", &[]));
     }
 
     let listener = TcpListener::bind("127.0.0.1:0")
         .await
-        .map_err(|e| format!("ローカルポートを確保できませんでした: {e}"))?;
+        .map_err(|e| err("errLocalPort", &[&e]))?;
     let local_port = listener.local_addr().map_err(|e| e.to_string())?.port();
 
     let remote_host = remote_host.to_string();
@@ -109,10 +110,10 @@ pub async fn start_tunnel(ssh: &SshParams<'_>, remote_host: &str, remote_port: u
 async fn connect_tcp(host: &str, port: u16) -> Result<TcpStream, String> {
     let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host, port))
         .await
-        .map_err(|e| format!("SSH サーバーの名前解決に失敗しました: {e}"))?
+        .map_err(|e| err("errSshResolve", &[&e]))?
         .collect();
     if addrs.is_empty() {
-        return Err("SSH サーバーのアドレスが見つかりません".to_string());
+        return Err(err("errSshNoAddress", &[]));
     }
     let mut set = JoinSet::new();
     for addr in addrs {
@@ -126,11 +127,11 @@ async fn connect_tcp(host: &str, port: u16) -> Result<TcpStream, String> {
                 return Ok(stream);
             }
             Ok(Ok(Err(e))) => last = e.to_string(),
-            Ok(Err(_elapsed)) => last = "タイムアウト".to_string(),
+            Ok(Err(_elapsed)) => last = "timed out".to_string(),
             Err(e) => last = e.to_string(),
         }
     }
-    Err(format!("SSH サーバーに接続できませんでした: {last}"))
+    Err(err("errSshConnect", &[&last]))
 }
 
 /// TCP ストリームと SSH チャンネルの双方向プロキシ
