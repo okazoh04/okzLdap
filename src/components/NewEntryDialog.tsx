@@ -2,12 +2,16 @@ import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import Modal from "./Modal";
 import { useI18n } from "../I18nProvider";
+import { usePolicy } from "../PolicyProvider";
+import type { EnvironmentTier } from "../policy";
 import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import type { Attr } from "../types";
 
 interface Props {
   connectionId: string;
+  /** 接続先の環境種別（環境ポリシーの判定に使う） */
+  environment: EnvironmentTier;
   /** 親 DN。新規 DN の初期値（"uid=," + 親） */
   parentDn: string;
   onCreated: (dn: string) => void;
@@ -33,7 +37,8 @@ export function parseAttrLines(text: string): { attrs: Attr[]; bad: string | nul
   return { attrs: [...map.values()].filter(a => a.values.length > 0), bad: null };
 }
 
-export default function NewEntryDialog({ connectionId, parentDn, onCreated, onClose }: Props) {
+export default function NewEntryDialog({ connectionId, parentDn, environment, onCreated, onClose }: Props) {
+  const { guard } = usePolicy();
   const { t } = useI18n();
   const [dn, setDn] = useState(parentDn ? `uid=,${parentDn}` : "");
   const [attrs, setAttrs] = useState("objectClass: inetOrgPerson\ncn: \nsn: ");
@@ -45,6 +50,7 @@ export default function NewEntryDialog({ connectionId, parentDn, onCreated, onCl
     if (!dn.trim()) { setError(t.required); return; }
     const parsed = parseAttrLines(attrs);
     if (parsed.bad !== null) { setError(tpl(t.invalidLine, { line: parsed.bad })); return; }
+    if (!(await guard(environment, "addEntry"))) return;
     setBusy(true);
     try {
       await invoke("add_entry", { connectionId, dn: dn.trim(), attributes: parsed.attrs });

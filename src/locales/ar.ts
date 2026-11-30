@@ -239,6 +239,31 @@ const ar: Messages = {
   errLdifNoDn: "الـ dn مفقود",
   errLdifBlock: "بالقرب من السطر {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "نوع البيئة",
+  envProduction: "الإنتاج",
+  envStaging: "الاختبار",
+  envDevelopment: "التطوير",
+  policySettingsTitle: "إعدادات سياسة البيئة",
+  policySettingsHint: "قم بتهيئة السماح / التحذير / الحظر لكل عملية حسب نوع البيئة",
+  policyLevelAllow: "سماح",
+  policyLevelWarn: "تحذير",
+  policyLevelBlock: "حظر",
+  policyBlockedTitle: "العملية محظورة",
+  policyWarnTitle: "التأكيد مطلوب",
+  policyBlockedMessage: 'العملية "{op}" محظورة بموجب السياسة في بيئة {env}.',
+  policyWarnMessage: 'أنت على وشك تنفيذ "{op}" في بيئة {env}. هل أنت متأكد؟',
+  policyProceed: "متابعة",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "إضافة إدخال",
+  policyOpModifyEntry: "تعديل سمات الإدخال",
+  policyOpDeleteEntry: "حذف الإدخال",
+  policyOpChangePassword: "تغيير كلمة المرور",
+  policyOpChangePhoto: "تغيير الصورة",
+  policyOpImportLdif: "استيراد LDIF",
+  errUnknownEnvironment: "نوع بيئة غير معروف",
+
 };
 
 export default ar;

@@ -239,6 +239,31 @@ const ru: Messages = {
   errLdifNoDn: "Отсутствует dn",
   errLdifBlock: "Около строки {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Тип окружения",
+  envProduction: "Продакшн",
+  envStaging: "Тестовое",
+  envDevelopment: "Разработка",
+  policySettingsTitle: "Настройки политики окружений",
+  policySettingsHint: "Настройте разрешение / предупреждение / блокировку для каждой операции по типу окружения",
+  policyLevelAllow: "Разрешить",
+  policyLevelWarn: "Предупреждать",
+  policyLevelBlock: "Блокировать",
+  policyBlockedTitle: "Операция заблокирована",
+  policyWarnTitle: "Требуется подтверждение",
+  policyBlockedMessage: 'Операция «{op}» заблокирована политикой в окружении {env}.',
+  policyWarnMessage: 'Вы собираетесь выполнить операцию «{op}» в окружении {env}. Продолжить?',
+  policyProceed: "Продолжить",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Добавление записи",
+  policyOpModifyEntry: "Изменение атрибутов записи",
+  policyOpDeleteEntry: "Удаление записи",
+  policyOpChangePassword: "Смена пароля",
+  policyOpChangePhoto: "Смена фото",
+  policyOpImportLdif: "Импорт LDIF",
+  errUnknownEnvironment: "Неизвестный тип среды",
+
 };
 
 export default ru;

@@ -239,6 +239,31 @@ const vi: Messages = {
   errLdifNoDn: "Thiếu dn",
   errLdifBlock: "Gần dòng {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Loại môi trường",
+  envProduction: "Sản xuất",
+  envStaging: "Kiểm định",
+  envDevelopment: "Phát triển",
+  policySettingsTitle: "Cài đặt chính sách môi trường",
+  policySettingsHint: "Cấu hình cho phép / cảnh báo / chặn cho từng thao tác theo loại môi trường",
+  policyLevelAllow: "Cho phép",
+  policyLevelWarn: "Cảnh báo",
+  policyLevelBlock: "Chặn",
+  policyBlockedTitle: "Thao tác bị chặn",
+  policyWarnTitle: "Cần xác nhận",
+  policyBlockedMessage: 'Thao tác "{op}" bị chặn bởi chính sách trong môi trường {env}.',
+  policyWarnMessage: 'Bạn sắp thực hiện "{op}" trong môi trường {env}. Bạn có chắc chắn không?',
+  policyProceed: "Tiếp tục",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Thêm mục",
+  policyOpModifyEntry: "Sửa thuộc tính mục",
+  policyOpDeleteEntry: "Xóa mục",
+  policyOpChangePassword: "Đổi mật khẩu",
+  policyOpChangePhoto: "Đổi ảnh",
+  policyOpImportLdif: "Nhập LDIF",
+  errUnknownEnvironment: "Loại môi trường không xác định",
+
 };
 
 export default vi;

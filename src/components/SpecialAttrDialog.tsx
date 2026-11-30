@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../I18nProvider";
+import { usePolicy } from "../PolicyProvider";
+import type { EnvironmentTier } from "../policy";
 import { localizeError } from "../errors";
 import Modal from "./Modal";
 
@@ -20,6 +22,8 @@ export interface Specials {
 }
 
 interface Props {
+  /** 接続先の環境種別（環境ポリシーの判定に使う） */
+  environment: EnvironmentTier;
   connectionId: string;
   dn: string;
   /** 編集対象の属性名（userPassword / jpegPhoto） */
@@ -43,7 +47,8 @@ export default function SpecialAttrDialog(props: Props) {
   return isPassword ? <PasswordDialog {...props} /> : <PhotoDialog {...props} />;
 }
 
-function PasswordDialog({ connectionId, dn, specials, onClose, onChanged }: Props) {
+function PasswordDialog({ connectionId, dn, specials, onClose, onChanged, environment }: Props) {
+  const { guard } = usePolicy();
   const { t } = useI18n();
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -60,6 +65,7 @@ function PasswordDialog({ connectionId, dn, specials, onClose, onChanged }: Prop
   const setPassword = () => run(async () => {
     if (!next) return setMsg({ text: t.passwordEmpty, ok: false });
     if (next !== confirm) return setMsg({ text: t.passwordMismatch, ok: false });
+    if (!(await guard(environment, "changePassword"))) return;
     await invoke("set_password", { connectionId, dn, password: next });
     setNext("");
     setConfirm("");
@@ -70,6 +76,7 @@ function PasswordDialog({ connectionId, dn, specials, onClose, onChanged }: Prop
 
   const removePassword = () => run(async () => {
     if (!window.confirm(t.confirmDeletePassword)) return;
+    if (!(await guard(environment, "changePassword"))) return;
     await invoke("set_password", { connectionId, dn, password: null });
     setVerifyResult(null);
     setMsg({ text: t.passwordDeleted, ok: true });
@@ -147,7 +154,8 @@ function toBase64(buf: ArrayBuffer): string {
   return btoa(bin);
 }
 
-function PhotoDialog({ connectionId, dn, specials, onClose, onChanged }: Props) {
+function PhotoDialog({ connectionId, dn, specials, onClose, onChanged, environment }: Props) {
+  const { guard } = usePolicy();
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg | null>(null);
@@ -155,6 +163,7 @@ function PhotoDialog({ connectionId, dn, specials, onClose, onChanged }: Props) 
   const apply = async (data: string | null, okText: string) => {
     setBusy(true);
     try {
+      if (!(await guard(environment, "changePhoto"))) return;
       await invoke("set_photo", { connectionId, dn, data });
       setMsg({ text: okText, ok: true });
       onChanged();

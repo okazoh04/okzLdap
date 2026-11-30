@@ -29,6 +29,9 @@ pub struct ConnectionInput {
     pub bind_dn: String,
     pub password: Option<String>,
     pub base_dn: String,
+    /// 環境種別。空なら development
+    #[serde(default)]
+    pub environment: String,
     /// SSH 設定。None は未設定（トンネルを使わない）
     pub ssh: Option<SshInput>,
 }
@@ -133,6 +136,10 @@ pub fn save_connection(
         return Err(err("errUnknownSecurity", &[]));
     }
     let key = *state.key();
+    let environment = if input.environment.is_empty() { "development".to_string() } else { input.environment.clone() };
+    if !matches!(environment.as_str(), "production" | "staging" | "development") {
+        return Err(err("errUnknownEnvironment", &[]));
+    }
     let bind_dn = Some(input.bind_dn.trim().to_string()).filter(|s| !s.is_empty());
 
     let saved = {
@@ -150,6 +157,7 @@ pub fn save_connection(
                     bind_dn: None,
                     password: None,
                     base_dn: String::new(),
+                    environment: "development".to_string(),
                     ssh: None,
                 });
                 list.last_mut().unwrap()
@@ -162,6 +170,7 @@ pub fn save_connection(
         entry.allow_invalid_certs = input.allow_invalid_certs;
         entry.bind_dn = bind_dn;
         entry.base_dn = input.base_dn.trim().to_string();
+        entry.environment = environment.clone();
         entry.ssh = merge_ssh(&key, input.ssh, entry.ssh.take());
         match input.password {
             None => {}
@@ -214,6 +223,7 @@ pub async fn test_connection(
         bind_dn: Some(input.bind_dn.trim().to_string()).filter(|s| !s.is_empty()),
         password: None,
         base_dn: input.base_dn,
+        environment: "development".to_string(),
         ssh: ssh_cfg,
     };
     let (mut ldap, contexts, tunnel) = establish(&key, &cfg, password.as_deref()).await?;

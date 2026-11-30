@@ -239,6 +239,31 @@ const nl: Messages = {
   errLdifNoDn: "Geen dn",
   errLdifBlock: "Bij regel {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Omgeving",
+  envProduction: "Productie",
+  envStaging: "Test",
+  envDevelopment: "Ontwikkeling",
+  policySettingsTitle: "Omgevingsbeleidsinstellingen",
+  policySettingsHint: "Stel toestaan / waarschuwen / blokkeren in voor elke bewerking per omgevingstype",
+  policyLevelAllow: "Toestaan",
+  policyLevelWarn: "Waarschuwen",
+  policyLevelBlock: "Blokkeren",
+  policyBlockedTitle: "Bewerking geblokkeerd",
+  policyWarnTitle: "Bevestiging vereist",
+  policyBlockedMessage: '"{op}" is geblokkeerd door het beleid in de omgeving {env}.',
+  policyWarnMessage: 'U staat op het punt "{op}" uit te voeren in de omgeving {env}. Weet u het zeker?',
+  policyProceed: "Doorgaan",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Item toevoegen",
+  policyOpModifyEntry: "Itemattributen wijzigen",
+  policyOpDeleteEntry: "Item verwijderen",
+  policyOpChangePassword: "Wachtwoord wijzigen",
+  policyOpChangePhoto: "Foto wijzigen",
+  policyOpImportLdif: "LDIF-import",
+  errUnknownEnvironment: "Onbekend omgevingstype",
+
 };
 
 export default nl;

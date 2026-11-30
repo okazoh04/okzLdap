@@ -239,6 +239,31 @@ const kk: Messages = {
   errLdifNoDn: "dn жоқ",
   errLdifBlock: "{0} жол маңында: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Орта түрі",
+  envProduction: "Өндірістік",
+  envStaging: "Сынақтық",
+  envDevelopment: "Әзірлеу",
+  policySettingsTitle: "Орта саясатының баптаулары",
+  policySettingsHint: "Әрбір орта түрі үшін әрекетке рұқсат / ескерту / тыйым белгілеңіз",
+  policyLevelAllow: "Рұқсат ету",
+  policyLevelWarn: "Ескерту",
+  policyLevelBlock: "Тыйым салу",
+  policyBlockedTitle: "Әрекетке тыйым салынған",
+  policyWarnTitle: "Растау қажет",
+  policyBlockedMessage: '{env} ортасында "{op}" әрекетіне саясат бойынша тыйым салынған.',
+  policyWarnMessage: 'Сіз {env} ортасында "{op}" әрекетін орындамақшысыз. Сенімдісіз бе?',
+  policyProceed: "Жалғастыру",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Жазба қосу",
+  policyOpModifyEntry: "Жазба атрибуттарын өзгерту",
+  policyOpDeleteEntry: "Жазбаны жою",
+  policyOpChangePassword: "Құпия сөзді өзгерту",
+  policyOpChangePhoto: "Фотоны өзгерту",
+  policyOpImportLdif: "LDIF импорты",
+  errUnknownEnvironment: "Белгісіз орта түрі",
+
 };
 
 export default kk;

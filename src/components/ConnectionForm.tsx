@@ -5,6 +5,7 @@ import { useI18n } from "../I18nProvider";
 import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import type { ConnectionInfo, ConnectionInput, Security, SshInput } from "../types";
+import { toEnvironment, type EnvironmentTier } from "../policy";
 
 interface Props {
   /** 編集対象。null なら新規 */
@@ -21,6 +22,7 @@ export default function ConnectionForm({ initial, onSaved, onClose }: Props) {
   const [host, setHost] = useState(initial?.host ?? "");
   const [port, setPort] = useState(initial?.port ?? 389);
   const [security, setSecurity] = useState<Security>(initial?.security ?? "none");
+  const [environment, setEnvironment] = useState<EnvironmentTier>(toEnvironment(initial?.environment));
   const [allowInvalid, setAllowInvalid] = useState(initial?.allowInvalidCerts ?? false);
   const [bindDn, setBindDn] = useState(initial?.bindDn ?? "");
   const [password, setPassword] = useState("");
@@ -58,6 +60,7 @@ export default function ConnectionForm({ initial, onSaved, onClose }: Props) {
       bindDn: bindDn.trim(),
       password: pw,
       baseDn: baseDn.trim(),
+      environment,
       ssh: buildSsh(),
     };
   };
@@ -169,6 +172,14 @@ export default function ConnectionForm({ initial, onSaved, onClose }: Props) {
             <option value="none">{t.securityNone}</option>
             <option value="starttls">{t.securityStartTls}</option>
             <option value="ldaps">{t.securityLdaps}</option>
+          </select>
+        </div>
+        <div className="field">
+          <label>{t.labelEnvironment}</label>
+          <select value={environment} onChange={e => setEnvironment(e.target.value as EnvironmentTier)}>
+            <option value="production">{t.envProduction}</option>
+            <option value="staging">{t.envStaging}</option>
+            <option value="development">{t.envDevelopment}</option>
           </select>
         </div>
       </FormSection>

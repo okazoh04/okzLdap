@@ -232,6 +232,31 @@ const en: Messages = {
   errLdifNoDn: "No dn",
   errLdifBlock: "Near line {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Environment",
+  envProduction: "Production",
+  envStaging: "Staging",
+  envDevelopment: "Development",
+  policySettingsTitle: "Environment Policy Settings",
+  policySettingsHint: "Configure allow / warn / block for each operation per environment tier",
+  policyLevelAllow: "Allow",
+  policyLevelWarn: "Warn",
+  policyLevelBlock: "Block",
+  policyBlockedTitle: "Operation Blocked",
+  policyWarnTitle: "Confirmation Required",
+  policyBlockedMessage: '"{op}" is blocked by policy in the {env} environment.',
+  policyWarnMessage: 'You are about to perform "{op}" in the {env} environment. Are you sure?',
+  policyProceed: "Proceed",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Add entry",
+  policyOpModifyEntry: "Modify entry attributes",
+  policyOpDeleteEntry: "Delete entry",
+  policyOpChangePassword: "Change password",
+  policyOpChangePhoto: "Change photo",
+  policyOpImportLdif: "LDIF import",
+  errUnknownEnvironment: "Unknown environment type",
+
 };
 
 export default en;

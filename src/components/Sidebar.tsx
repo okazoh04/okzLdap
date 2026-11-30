@@ -2,6 +2,7 @@ import { useState, type MouseEvent, type ReactNode } from "react";
 import { useI18n } from "../I18nProvider";
 import ContextMenu from "./ContextMenu";
 import { rdnOf } from "../types";
+import { ENV_COLOR, ENV_LABEL_KEY, toEnvironment } from "../policy";
 import type { ConnectionInfo, EntrySummary } from "../types";
 
 /** ツリーの 1 ノードを一意に表す鍵（接続 ID と DN） */
@@ -158,6 +159,16 @@ export default function Sidebar(p: SidebarProps) {
                   {connected ? "●" : "○"}
                 </span>
                 <span className="conn-name" style={{ color: connected ? "var(--text)" : "var(--text-muted)" }}>{c.name}</span>
+                <span
+                  title={t[ENV_LABEL_KEY[toEnvironment(c.environment)]]}
+                  style={{
+                    fontSize: 10, marginLeft: 4, padding: "0 4px", borderRadius: 3,
+                    color: ENV_COLOR[toEnvironment(c.environment)],
+                    border: `1px solid ${ENV_COLOR[toEnvironment(c.environment)]}`,
+                  }}
+                >
+                  {t[ENV_LABEL_KEY[toEnvironment(c.environment)]]}
+                </span>
                 {connected && (
                   <button
                     onClick={() => roots.forEach(dn => p.onReload(c.id, dn))}

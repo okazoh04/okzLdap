@@ -239,6 +239,31 @@ const sv: Messages = {
   errLdifNoDn: "dn saknas",
   errLdifBlock: "Nära rad {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Miljö",
+  envProduction: "Produktion",
+  envStaging: "Test",
+  envDevelopment: "Utveckling",
+  policySettingsTitle: "Inställningar för miljöpolicy",
+  policySettingsHint: "Ställ in tillåt / varna / blockera för varje åtgärd per miljötyp",
+  policyLevelAllow: "Tillåt",
+  policyLevelWarn: "Varna",
+  policyLevelBlock: "Blockera",
+  policyBlockedTitle: "Åtgärden är blockerad",
+  policyWarnTitle: "Bekräftelse krävs",
+  policyBlockedMessage: '"{op}" är blockerad av policyn i miljön {env}.',
+  policyWarnMessage: 'Du är på väg att utföra "{op}" i miljön {env}. Är du säker?',
+  policyProceed: "Fortsätt",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Lägg till post",
+  policyOpModifyEntry: "Ändra postattribut",
+  policyOpDeleteEntry: "Ta bort post",
+  policyOpChangePassword: "Ändra lösenord",
+  policyOpChangePhoto: "Ändra foto",
+  policyOpImportLdif: "LDIF-import",
+  errUnknownEnvironment: "Okänd miljötyp",
+
 };
 
 export default sv;

@@ -239,6 +239,31 @@ const ko: Messages = {
   errLdifNoDn: "dn이 없습니다",
   errLdifBlock: "{0}행 부근: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "환경 구분",
+  envProduction: "운영",
+  envStaging: "검증",
+  envDevelopment: "개발",
+  policySettingsTitle: "환경 정책 설정",
+  policySettingsHint: "환경 구분별로 각 작업의 허용 여부를 설정합니다 (허용 / 경고 / 차단)",
+  policyLevelAllow: "허용",
+  policyLevelWarn: "경고",
+  policyLevelBlock: "차단",
+  policyBlockedTitle: "작업이 차단되었습니다",
+  policyWarnTitle: "확인이 필요합니다",
+  policyBlockedMessage: "{env} 환경에서는 정책에 따라 \"{op}\" 작업이 차단됩니다.",
+  policyWarnMessage: "{env} 환경에서 \"{op}\" 작업을 실행하려고 합니다. 계속하시겠습니까?",
+  policyProceed: "계속 진행",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "항목 추가",
+  policyOpModifyEntry: "항목 속성 변경",
+  policyOpDeleteEntry: "항목 삭제",
+  policyOpChangePassword: "비밀번호 변경",
+  policyOpChangePhoto: "사진 변경",
+  policyOpImportLdif: "LDIF 가져오기",
+  errUnknownEnvironment: "알 수 없는 환경 유형입니다",
+
 };
 
 export default ko;

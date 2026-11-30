@@ -239,6 +239,31 @@ const pt: Messages = {
   errLdifNoDn: "dn ausente",
   errLdifBlock: "Próximo à linha {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Ambiente",
+  envProduction: "Produção",
+  envStaging: "Homologação",
+  envDevelopment: "Desenvolvimento",
+  policySettingsTitle: "Configurações de política de ambiente",
+  policySettingsHint: "Configure permitir / avisar / bloquear para cada operação por ambiente",
+  policyLevelAllow: "Permitir",
+  policyLevelWarn: "Avisar",
+  policyLevelBlock: "Bloquear",
+  policyBlockedTitle: "Operação bloqueada",
+  policyWarnTitle: "Confirmação necessária",
+  policyBlockedMessage: 'A política bloqueia "{op}" no ambiente {env}.',
+  policyWarnMessage: 'Você está prestes a executar "{op}" no ambiente {env}. Tem certeza?',
+  policyProceed: "Prosseguir",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Adicionar entrada",
+  policyOpModifyEntry: "Alterar atributos da entrada",
+  policyOpDeleteEntry: "Excluir entrada",
+  policyOpChangePassword: "Alterar senha",
+  policyOpChangePhoto: "Alterar foto",
+  policyOpImportLdif: "Importação LDIF",
+  errUnknownEnvironment: "Tipo de ambiente desconhecido",
+
 };
 
 export default pt;

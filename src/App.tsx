@@ -7,6 +7,9 @@ import SearchView from "./components/SearchView";
 import ConnectionForm from "./components/ConnectionForm";
 import NewEntryDialog from "./components/NewEntryDialog";
 import LdifResultDialog from "./components/LdifResultDialog";
+import PolicySettings from "./components/PolicySettings";
+import { usePolicy } from "./PolicyProvider";
+import { ENV_COLOR, toEnvironment, type EnvironmentTier } from "./policy";
 import QueryLogPanel from "./components/QueryLogPanel";
 import TitleBar, { ResizeHandles } from "./components/TitleBar";
 import About from "./components/About";
@@ -48,6 +51,11 @@ export default function App() {
   const [form, setForm] = useState<{ target: ConnectionInfo | null } | null>(null);
   const [newEntry, setNewEntry] = useState<{ connectionId: string; parentDn: string } | null>(null);
   const [showAbout, setShowAbout] = useState(false);
+  const [showPolicy, setShowPolicy] = useState(false);
+  const { guard } = usePolicy();
+  /** 接続 ID の環境種別（未知の接続は development 扱い） */
+  const envOf = (connectionId: string): EnvironmentTier =>
+    toEnvironment(connections.find(c => c.id === connectionId)?.environment);
   const [ldifReport, setLdifReport] = useState<ImportReport | null>(null);
   const [seq, setSeq] = useState(0);
 
@@ -140,6 +148,7 @@ export default function App() {
 
   /** LDIF を読み込み、1 エントリずつ追加する。開いている子一覧は取り直す */
   const importLdif = async (connectionId: string) => {
+    if (!(await guard(envOf(connectionId), "importLdif"))) return;
     try {
       const rep = await invoke<ImportReport | null>("import_ldif", { connectionId });
       if (!rep) return;
@@ -275,6 +284,7 @@ export default function App() {
         <div key={tab.key} style={style}>
           <EntryView
             connectionId={tab.connectionId}
+            environment={envOf(tab.connectionId)}
             dn={tab.dn}
             onStatus={flash}
             onChanged={d => reloadParentOf(tab.connectionId, d)}
@@ -304,7 +314,7 @@ export default function App() {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }}>
       <ResizeHandles />
-      <TitleBar onOpenAbout={() => setShowAbout(true)} breadcrumb={crumb} />
+      <TitleBar onOpenAbout={() => setShowAbout(true)} onOpenPolicy={() => setShowPolicy(true)} breadcrumb={crumb} />
 
       <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
         <div style={{
@@ -340,7 +350,11 @@ export default function App() {
           style={{ width: 5, marginLeft: -2.5, marginRight: -2.5, cursor: "col-resize", flexShrink: 0, zIndex: 1, position: "relative" }}
         />
 
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
+        {/* アクティブなタブの接続の環境色を、タブ帯の上に帯で出す（okzMongo と同じ） */}
+        <div style={{
+          flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0,
+          borderTop: `4px solid ${activeTab ? ENV_COLOR[envOf(activeTab.connectionId)] : "transparent"}`,
+        }}>
           {tabs.length > 0 && (
             <div className="tabs">
               {tabs.map(tab => (
@@ -411,6 +425,7 @@ export default function App() {
       {newEntry && (
         <NewEntryDialog
           connectionId={newEntry.connectionId}
+          environment={envOf(newEntry.connectionId)}
           parentDn={newEntry.parentDn}
           onClose={() => setNewEntry(null)}
           onCreated={dn => {
@@ -423,6 +438,7 @@ export default function App() {
         />
       )}
       {ldifReport && <LdifResultDialog report={ldifReport} onClose={() => setLdifReport(null)} />}
+      {showPolicy && <PolicySettings onClose={() => setShowPolicy(false)} />}
       {showAbout && <About onClose={() => setShowAbout(false)} />}
     </div>
   );

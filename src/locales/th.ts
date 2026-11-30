@@ -239,6 +239,31 @@ const th: Messages = {
   errLdifNoDn: "ไม่มี dn",
   errLdifBlock: "ใกล้บรรทัดที่ {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "ประเภทสภาพแวดล้อม",
+  envProduction: "โปรดักชัน",
+  envStaging: "สเตจจิง",
+  envDevelopment: "การพัฒนา",
+  policySettingsTitle: "การตั้งค่านโยบายสภาพแวดล้อม",
+  policySettingsHint: "กำหนดอนุญาต / เตือน / ห้าม สำหรับแต่ละการดำเนินการตามประเภทสภาพแวดล้อม",
+  policyLevelAllow: "อนุญาต",
+  policyLevelWarn: "เตือน",
+  policyLevelBlock: "ห้าม",
+  policyBlockedTitle: "การดำเนินการถูกบล็อก",
+  policyWarnTitle: "ต้องการการยืนยัน",
+  policyBlockedMessage: 'การดำเนินการ "{op}" ถูกบล็อกโดยนโยบายในสภาพแวดล้อม {env}',
+  policyWarnMessage: 'คุณกำลังจะดำเนินการ "{op}" ในสภาพแวดล้อม {env} ยืนยันหรือไม่?',
+  policyProceed: "ดำเนินการต่อ",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "เพิ่มรายการ",
+  policyOpModifyEntry: "แก้ไขแอตทริบิวต์ของรายการ",
+  policyOpDeleteEntry: "ลบรายการ",
+  policyOpChangePassword: "เปลี่ยนรหัสผ่าน",
+  policyOpChangePhoto: "เปลี่ยนรูปภาพ",
+  policyOpImportLdif: "นำเข้า LDIF",
+  errUnknownEnvironment: "ไม่รู้จักประเภทสภาพแวดล้อม",
+
 };
 
 export default th;

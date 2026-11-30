@@ -239,6 +239,31 @@ const zhTW: Messages = {
   errLdifNoDn: "缺少 dn",
   errLdifBlock: "第 {0} 行附近：{1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "環境類型",
+  envProduction: "正式環境",
+  envStaging: "測試環境",
+  envDevelopment: "開發環境",
+  policySettingsTitle: "環境政策設定",
+  policySettingsHint: "為每個環境類型設定各操作的權限（允許 / 警告 / 禁止）",
+  policyLevelAllow: "允許",
+  policyLevelWarn: "警告",
+  policyLevelBlock: "禁止",
+  policyBlockedTitle: "操作已被封鎖",
+  policyWarnTitle: "需要確認",
+  policyBlockedMessage: "在{env}環境中，「{op}」已被政策封鎖。",
+  policyWarnMessage: "您即將在{env}環境中執行「{op}」，確定嗎？",
+  policyProceed: "繼續執行",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "新增項目",
+  policyOpModifyEntry: "修改項目屬性",
+  policyOpDeleteEntry: "刪除項目",
+  policyOpChangePassword: "變更密碼",
+  policyOpChangePhoto: "變更照片",
+  policyOpImportLdif: "匯入 LDIF",
+  errUnknownEnvironment: "未知的環境類型",
+
 };
 
 export default zhTW;

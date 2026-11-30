@@ -237,6 +237,31 @@ const ja = {
   errLdifChangetype: "changetype は add のみ対応しています: {0}",
   errLdifNoDn: "dn がありません",
   errLdifBlock: "{0} 行目付近: {1}",
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "環境種別",
+  envProduction: "本番",
+  envStaging: "検証",
+  envDevelopment: "開発",
+  policySettingsTitle: "環境ポリシー設定",
+  policySettingsHint: "環境種別ごとに各操作の可否を設定します（許可 / 警告 / 禁止）",
+  policyLevelAllow: "許可",
+  policyLevelWarn: "警告",
+  policyLevelBlock: "禁止",
+  policyBlockedTitle: "操作がブロックされています",
+  policyWarnTitle: "確認が必要です",
+  policyBlockedMessage: "{env}環境では「{op}」はポリシーによりブロックされています。",
+  policyWarnMessage: "{env}環境で「{op}」を実行しようとしています。よろしいですか？",
+  policyProceed: "実行する",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "エントリ追加",
+  policyOpModifyEntry: "エントリ属性の変更",
+  policyOpDeleteEntry: "エントリ削除",
+  policyOpChangePassword: "パスワード変更",
+  policyOpChangePhoto: "写真の変更",
+  policyOpImportLdif: "LDIF インポート",
+  errUnknownEnvironment: "不明な環境種別です",
+
 };
 
 export type Messages = typeof ja;

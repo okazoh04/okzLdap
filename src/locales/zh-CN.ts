@@ -239,6 +239,31 @@ const zhCN: Messages = {
   errLdifNoDn: "缺少 dn",
   errLdifBlock: "第 {0} 行附近：{1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "环境类型",
+  envProduction: "生产",
+  envStaging: "预发布",
+  envDevelopment: "开发",
+  policySettingsTitle: "环境策略设置",
+  policySettingsHint: "为每个环境类型配置各操作的权限（允许 / 警告 / 禁止）",
+  policyLevelAllow: "允许",
+  policyLevelWarn: "警告",
+  policyLevelBlock: "禁止",
+  policyBlockedTitle: "操作已被阻止",
+  policyWarnTitle: "需要确认",
+  policyBlockedMessage: "在{env}环境中，「{op}」已被策略阻止。",
+  policyWarnMessage: "您即将在{env}环境中执行「{op}」，确定吗？",
+  policyProceed: "继续执行",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "添加条目",
+  policyOpModifyEntry: "修改条目属性",
+  policyOpDeleteEntry: "删除条目",
+  policyOpChangePassword: "修改密码",
+  policyOpChangePhoto: "修改照片",
+  policyOpImportLdif: "导入 LDIF",
+  errUnknownEnvironment: "未知的环境类型",
+
 };
 
 export default zhCN;

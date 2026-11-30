@@ -1,4 +1,5 @@
 // Rust 側（state.rs / ldap_ops.rs）の serde 形式に対応する型
+import type { EnvironmentTier } from "./policy";
 
 export type Security = "none" | "starttls" | "ldaps";
 
@@ -13,6 +14,7 @@ export interface ConnectionInfo {
   bindDn: string;
   hasPassword: boolean;
   baseDn: string;
+  environment: EnvironmentTier;
   ssh: SshInfo | null;
 }
 
@@ -48,6 +50,7 @@ export interface ConnectionInput {
   /** undefined=変更しない / ""=削除 / 文字列=設定 */
   password?: string;
   baseDn: string;
+  environment: EnvironmentTier;
   ssh: SshInput | null;
 }
 

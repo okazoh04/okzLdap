@@ -22,6 +22,9 @@ pub struct ConnectionConfig {
     pub password: Option<String>,
     #[serde(default)]
     pub base_dn: String,
+    /// 環境種別（"production" | "staging" | "development"）。環境ポリシーの判定に使う
+    #[serde(default = "default_environment")]
+    pub environment: String,
     /// SSH 経由の接続設定（None は未設定）
     #[serde(default)]
     pub ssh: Option<SshConfig>,
@@ -52,6 +55,10 @@ fn default_security() -> String {
     "none".to_string()
 }
 
+fn default_environment() -> String {
+    "development".to_string()
+}
+
 /// フロントへ返す形（パスワード本体は含めない）
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -65,6 +72,7 @@ pub struct ConnectionInfo {
     pub bind_dn: String,
     pub has_password: bool,
     pub base_dn: String,
+    pub environment: String,
     pub ssh: Option<SshInfo>,
 }
 
@@ -92,6 +100,7 @@ impl From<&ConnectionConfig> for ConnectionInfo {
             bind_dn: c.bind_dn.clone().unwrap_or_default(),
             has_password: c.password.as_deref().is_some_and(|p| !p.is_empty()),
             base_dn: c.base_dn.clone(),
+            environment: c.environment.clone(),
             ssh: c.ssh.as_ref().map(|s| SshInfo {
                 enabled: s.enabled,
                 host: s.host.clone(),

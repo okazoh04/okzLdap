@@ -239,6 +239,31 @@ const no: Messages = {
   errLdifNoDn: "Mangler dn",
   errLdifBlock: "Nær linje {0}: {1}",
 
+  // 環境ポリシー（okzMongo と同じ表現）
+  labelEnvironment: "Miljø",
+  envProduction: "Produksjon",
+  envStaging: "Test",
+  envDevelopment: "Utvikling",
+  policySettingsTitle: "Innstillinger for miljøpolicy",
+  policySettingsHint: "Angi tillat / advar / blokker for hver operasjon per miljøtype",
+  policyLevelAllow: "Tillat",
+  policyLevelWarn: "Advar",
+  policyLevelBlock: "Blokker",
+  policyBlockedTitle: "Operasjonen er blokkert",
+  policyWarnTitle: "Bekreftelse kreves",
+  policyBlockedMessage: '"{op}" er blokkert av policyen i miljøet {env}.',
+  policyWarnMessage: 'Du er i ferd med å utføre "{op}" i miljøet {env}. Er du sikker?',
+  policyProceed: "Fortsett",
+
+  // 環境ポリシーの操作名・Rust 側の環境エラー
+  policyOpAddEntry: "Legg til oppføring",
+  policyOpModifyEntry: "Endre oppføringsattributter",
+  policyOpDeleteEntry: "Slett oppføring",
+  policyOpChangePassword: "Endre passord",
+  policyOpChangePhoto: "Endre bilde",
+  policyOpImportLdif: "LDIF-import",
+  errUnknownEnvironment: "Ukjent miljøtype",
+
 };
 
 export default no;

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../I18nProvider";
+import { usePolicy } from "../PolicyProvider";
+import type { EnvironmentTier } from "../policy";
 import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import type { Attr, AttrCandidate, EntryData } from "../types";
@@ -9,6 +11,8 @@ import SpecialAttrDialog, { isSpecialAttr, type Specials } from "./SpecialAttrDi
 interface Props {
   connectionId: string;
   dn: string;
+  /** 接続先の環境種別（環境ポリシーの判定に使う） */
+  environment: EnvironmentTier;
   onStatus: (text: string, ok: boolean) => void;
   /** 保存・削除後に親のツリーを更新させる */
   onChanged: (dn: string) => void;
@@ -69,7 +73,8 @@ function specialsOf(attrs: Attr[]): Specials {
   return { hasPassword: !!pw && pw.values.length > 0, photo: photo?.values[0] ?? null };
 }
 
-export default function EntryView({ connectionId, dn, onStatus, onChanged, onDeleted }: Props) {
+export default function EntryView({ connectionId, dn, environment, onStatus, onChanged, onDeleted }: Props) {
+  const { guard } = usePolicy();
   const { t } = useI18n();
   const [original, setOriginal] = useState<Attr[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -152,6 +157,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
 
   const save = async () => {
     if (!original) return;
+    if (!(await guard(environment, "modifyEntry"))) return;
     setBusy(true);
     try {
       const count = await invoke<number>("save_entry", {
@@ -171,6 +177,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
   };
 
   const remove = async () => {
+    if (!(await guard(environment, "deleteEntry"))) return;
     if (!window.confirm(tpl(t.confirmDeleteEntry, { dn }))) return;
     setBusy(true);
     try {
@@ -316,6 +323,7 @@ export default function EntryView({ connectionId, dn, onStatus, onChanged, onDel
       {dialogAttr && (
         <SpecialAttrDialog
           connectionId={connectionId}
+          environment={environment}
           dn={dn}
           attr={dialogAttr}
           specials={specials}
