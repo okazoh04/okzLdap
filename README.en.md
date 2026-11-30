@@ -20,7 +20,7 @@ in a lighter, simplified form. It uses the same stack as okzMongo (Tauri v2 + Re
 - **New entry**: add an entry by entering a DN and attributes in “name: value” form
 - **LDIF export and import**: export the whole connection or the subtree under a chosen entry as LDIF (RFC 2849), and import an LDIF file one entry at a time (failed entries can be reviewed in a list)
 - **Delete**: delete an entry (the server rejects entries that have children)
-- **Search**: specify the base, scope (base only / one level / subtree), and filter. Up to 500 results
+- **Search**: specify the base, scope (base only / one level / subtree), and filter. Up to 1000 results
 - **Operation log**: connections, reads, searches, changes, deletions, and LDIF import/export are shown in the bottom panel with time, duration, and success/failure
 - **Environment policy**: set an environment tier (production / staging / development) per connection and choose allow / warn / block for each operation. Dangerous operations in production ask for confirmation, and blocked operations are not run (change it from the ⚙ button in the title bar)
 - **Multilingual**: 18 languages (see below). Switch from the status bar; the initial language is detected from the OS
@@ -102,7 +102,7 @@ If the key file is deleted, saved passwords can no longer be decrypted; in that 
 ## Limitations (current version)
 
 - Renaming tree entries (ModifyDN), specifying attribute options other than `;binary`, and schema validation are not supported
-- Search results are limited to 500 entries
+- Search results are limited to 1000 entries
 - If you change connection settings while connected, the changes take effect on the next connection
 - Operational attributes such as dates and UUIDs are listed, but they are sent for editing like normal attributes (the server rejects them with an error if not allowed)
 - LDIF import only adds entries. An existing DN is reported as a failure and is not overwritten. Only `changetype: add` is supported
