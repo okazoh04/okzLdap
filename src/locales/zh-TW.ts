@@ -135,7 +135,7 @@ const zhTW: Messages = {
   filter: "過濾器",
   runSearch: "搜尋",
   results: "{count} 項",
-  resultLimitHint: "已達 500 項上限，結果不完整",
+  resultLimitHint: "已達 1000 項上限，結果不完整",
   noResults: "沒有符合的項目",
   nameColumn: "名稱",
   childrenColumn: "子項目",
@@ -263,6 +263,29 @@ const zhTW: Messages = {
   policyOpChangePhoto: "變更照片",
   policyOpImportLdif: "匯入 LDIF",
   errUnknownEnvironment: "未知的環境類型",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "沒有可搜尋的連線，請先連線",
+  sortHint: "點擊排序",
+
+  // 検索
+  errSearchFailed: "搜尋失敗：{0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "組合條件",
+  filterBuilderAdd: "+ 條件",
+  filterBuilderApply: "套用到過濾器",
+  filterBuilderAnd: "全部符合 (AND)",
+  filterBuilderOr: "任一符合 (OR)",
+  filterOpEq: "等於",
+  filterOpContains: "包含",
+  filterOpStartsWith: "以…開頭",
+  filterOpPresent: "存在",
+  filterOpGe: "大於等於",
+  filterOpLe: "小於等於",
+  filterOpApprox: "近似比對",
+  filterAttrPlaceholder: "屬性名稱",
+  filterValuePlaceholder: "值",
 
 };
 

@@ -134,7 +134,7 @@ const ja = {
   filter: "フィルタ",
   runSearch: "検索",
   results: "{count} 件",
-  resultLimitHint: "上限 500 件に達したため、結果は途中までです",
+  resultLimitHint: "上限 1000 件に達したため、結果は途中までです",
   noResults: "該当するエントリはありません",
   nameColumn: "名前",
   childrenColumn: "子エントリ",
@@ -261,6 +261,29 @@ const ja = {
   policyOpChangePhoto: "写真の変更",
   policyOpImportLdif: "LDIF インポート",
   errUnknownEnvironment: "不明な環境種別です",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "検索する接続がありません。先に接続してください",
+  sortHint: "クリックで並べ替え",
+
+  // 検索
+  errSearchFailed: "検索に失敗しました: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "条件を組み立てる",
+  filterBuilderAdd: "+ 条件",
+  filterBuilderApply: "フィルタに反映",
+  filterBuilderAnd: "すべて満たす (AND)",
+  filterBuilderOr: "いずれか満たす (OR)",
+  filterOpEq: "次に一致",
+  filterOpContains: "次を含む",
+  filterOpStartsWith: "次で始まる",
+  filterOpPresent: "値がある",
+  filterOpGe: "以上",
+  filterOpLe: "以下",
+  filterOpApprox: "近似一致",
+  filterAttrPlaceholder: "属性名",
+  filterValuePlaceholder: "値",
 
 };
 

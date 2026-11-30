@@ -288,6 +288,18 @@ pub async fn list_children(
     .await
 }
 
+/// 検索結果。truncated は、件数の上限に達して途中までの結果であることを示す
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResult {
+    pub entries: Vec<EntrySummary>,
+    pub truncated: bool,
+}
+
+/// 件数の上限（ADS の既定と同じ 1000 件）。サーバーには sizeLimit として渡す
+const SEARCH_LIMIT: i32 = 1000;
+
+/// 条件検索。上限に達した場合はエラーにせず、途中までの結果と truncated = true を返す
 #[tauri::command]
 pub async fn search_entries(
     app: AppHandle,
@@ -296,12 +308,13 @@ pub async fn search_entries(
     base: String,
     scope: String,
     filter: String,
-) -> Result<Vec<EntrySummary>, String> {
+) -> Result<SearchResult, String> {
     let sess = state.session(&connection_id)?;
     let detail = format!("({scope}) {filter}");
     logged(&app, &connection_id, "search", &base, &detail, async {
         let mut ldap = sess.lock().await;
-        ldap_ops::search(&mut ldap, &base, &scope, &filter, 500).await
+        let (entries, truncated) = ldap_ops::search(&mut ldap, &base, &scope, &filter, SEARCH_LIMIT).await?;
+        Ok(SearchResult { entries, truncated })
     })
     .await
 }
@@ -641,25 +654,35 @@ pub async fn pick_key_file(app: AppHandle) -> Result<Option<String>, String> {
 
 // ---------- 属性の追加候補 ----------
 
-/// objectClass の値から、エントリに追加できる属性の候補を返す。スキーマは接続ごとに初回だけ読む
+/// 接続のスキーマを返す。初回だけサーバーから読み、以後はキャッシュを使う
+async fn schema_of(state: &AppState, connection_id: &str) -> Result<Arc<Schema>, String> {
+    let cached = state.schemas.lock().unwrap().get(connection_id).cloned();
+    if let Some(s) = cached {
+        return Ok(s);
+    }
+    let sess = state.session(connection_id)?;
+    let loaded = {
+        let mut ldap = sess.lock().await;
+        Arc::new(Schema::load(&mut ldap).await?)
+    };
+    state.schemas.lock().unwrap().insert(connection_id.to_string(), loaded.clone());
+    Ok(loaded)
+}
+
+/// objectClass の値から、エントリに追加できる属性の候補を返す
 #[tauri::command]
 pub async fn list_attr_candidates(
     state: State<'_, AppState>,
     connection_id: String,
     object_classes: Vec<String>,
 ) -> Result<Vec<AttrCandidate>, String> {
-    let cached = state.schemas.lock().unwrap().get(&connection_id).cloned();
-    let schema = match cached {
-        Some(s) => s,
-        None => {
-            let sess = state.session(&connection_id)?;
-            let loaded = {
-                let mut ldap = sess.lock().await;
-                Arc::new(Schema::load(&mut ldap).await?)
-            };
-            state.schemas.lock().unwrap().insert(connection_id.clone(), loaded.clone());
-            loaded
-        }
-    };
+    let schema = schema_of(&state, &connection_id).await?;
     Ok(schema.candidates(&object_classes))
+}
+
+/// スキーマに定義された属性名の一覧（検索条件の入力補完用）
+#[tauri::command]
+pub async fn list_attr_names(state: State<'_, AppState>, connection_id: String) -> Result<Vec<String>, String> {
+    let schema = schema_of(&state, &connection_id).await?;
+    Ok(schema.attribute_names())
 }

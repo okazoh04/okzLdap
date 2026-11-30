@@ -179,6 +179,14 @@ impl Schema {
         Ok(Schema { classes, attrs })
     }
 
+    /// スキーマに定義された属性名（重複なし・名前順）。検索条件の入力補完に使う
+    pub fn attribute_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.attrs.values().map(|a| a.name.clone()).collect();
+        names.sort_by_key(|n| n.to_lowercase());
+        names.dedup();
+        names
+    }
+
     /// 指定の objectClass（SUP を含む）で許される属性の候補。必須を先頭にし、名前順に並べる。
     /// 利用者が編集できない属性（NO-USER-MODIFICATION）と objectClass 自体は含めない
     pub fn candidates(&self, object_classes: &[String]) -> Vec<AttrCandidate> {

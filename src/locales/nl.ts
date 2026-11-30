@@ -135,7 +135,7 @@ const nl: Messages = {
   filter: "Filter",
   runSearch: "Zoeken",
   results: "{count} resultaten",
-  resultLimitHint: "De limiet van 500 items is bereikt; de resultaten zijn onvolledig",
+  resultLimitHint: "De limiet van 1000 items is bereikt; de resultaten zijn onvolledig",
   noResults: "Geen overeenkomende items",
   nameColumn: "Naam",
   childrenColumn: "Onderliggende items",
@@ -263,6 +263,29 @@ const nl: Messages = {
   policyOpChangePhoto: "Foto wijzigen",
   policyOpImportLdif: "LDIF-import",
   errUnknownEnvironment: "Onbekend omgevingstype",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "Geen verbinding om te zoeken. Maak eerst verbinding",
+  sortHint: "Klik om te sorteren",
+
+  // 検索
+  errSearchFailed: "Zoeken mislukt: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Voorwaarde samenstellen",
+  filterBuilderAdd: "+ Voorwaarde",
+  filterBuilderApply: "Toepassen op filter",
+  filterBuilderAnd: "Alle (AND)",
+  filterBuilderOr: "Een van de (OR)",
+  filterOpEq: "gelijk aan",
+  filterOpContains: "bevat",
+  filterOpStartsWith: "begint met",
+  filterOpPresent: "heeft waarde",
+  filterOpGe: "groter of gelijk",
+  filterOpLe: "kleiner of gelijk",
+  filterOpApprox: "benaderend",
+  filterAttrPlaceholder: "attribuut",
+  filterValuePlaceholder: "waarde",
 
 };
 

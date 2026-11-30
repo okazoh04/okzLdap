@@ -135,7 +135,7 @@ const sv: Messages = {
   filter: "Filter",
   runSearch: "Sök",
   results: "{count} träffar",
-  resultLimitHint: "Gränsen på 500 poster har nåtts, så resultatet är ofullständigt",
+  resultLimitHint: "Gränsen på 1000 poster har nåtts, så resultatet är ofullständigt",
   noResults: "Inga matchande poster",
   nameColumn: "Namn",
   childrenColumn: "Underposter",
@@ -263,6 +263,29 @@ const sv: Messages = {
   policyOpChangePhoto: "Ändra foto",
   policyOpImportLdif: "LDIF-import",
   errUnknownEnvironment: "Okänd miljötyp",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "Ingen anslutning att söka i. Anslut först",
+  sortHint: "Klicka för att sortera",
+
+  // 検索
+  errSearchFailed: "Sökningen misslyckades: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Bygg villkor",
+  filterBuilderAdd: "+ Villkor",
+  filterBuilderApply: "Använd i filter",
+  filterBuilderAnd: "Alla (AND)",
+  filterBuilderOr: "Någon (OR)",
+  filterOpEq: "lika med",
+  filterOpContains: "innehåller",
+  filterOpStartsWith: "börjar med",
+  filterOpPresent: "finns",
+  filterOpGe: "större eller lika",
+  filterOpLe: "mindre eller lika",
+  filterOpApprox: "ungefär",
+  filterAttrPlaceholder: "attribut",
+  filterValuePlaceholder: "värde",
 
 };
 

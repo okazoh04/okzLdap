@@ -42,6 +42,7 @@ pub fn run() {
             commands::import_ldif,
             commands::pick_key_file,
             commands::list_attr_candidates,
+            commands::list_attr_names,
         ])
         .run(tauri::generate_context!())
         .expect("okzLdap の起動に失敗しました");

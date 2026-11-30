@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../I18nProvider";
 import { localizeError } from "../errors";
 import { tpl } from "../i18n";
-import { rdnOf, type EntrySummary, type Scope } from "../types";
+import { rdnOf, type EntrySummary, type Scope, type SearchResult } from "../types";
+import { compareDn, compareRdn } from "../sort";
+import FilterBuilder from "./FilterBuilder";
 
 interface Props {
   connectionId: string;
@@ -17,7 +19,6 @@ interface Props {
   onStatus: (text: string, ok: boolean) => void;
 }
 
-const LIMIT = 500;
 
 export default function SearchView({ connectionId, initialBase, initialScope, initialFilter, bases, onOpenEntry, onStatus }: Props) {
   const { t } = useI18n();
@@ -25,15 +26,42 @@ export default function SearchView({ connectionId, initialBase, initialScope, in
   const [scope, setScope] = useState<Scope>(initialScope);
   const [filter, setFilter] = useState(initialFilter);
   const [results, setResults] = useState<EntrySummary[] | null>(null);
+  const [truncated, setTruncated] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sortKey, setSortKey] = useState<"name" | "dn">("name");
+  const [sortAsc, setSortAsc] = useState(true);
+  const [showBuilder, setShowBuilder] = useState(false);
+  const [attrNames, setAttrNames] = useState<string[]>([]);
+
+  /** 属性名の入力補完。スキーマが読めなければ補完なしで使える */
+  useEffect(() => {
+    invoke<string[]>("list_attr_names", { connectionId })
+      .then(setAttrNames)
+      .catch(() => setAttrNames([]));
+  }, [connectionId]);
+
+  /** 結果を並べ替えて表示する（列見出しのクリックで切り替え） */
+  const sorted = useMemo(() => {
+    if (!results) return null;
+    const out = [...results].sort((a, b) => (sortKey === "name" ? compareRdn(a.dn, b.dn) : compareDn(a.dn, b.dn)));
+    return sortAsc ? out : out.reverse();
+  }, [results, sortKey, sortAsc]);
+
+  const sortBy = (key: "name" | "dn") => {
+    if (key === sortKey) setSortAsc(v => !v);
+    else { setSortKey(key); setSortAsc(true); }
+  };
+  const mark = (key: "name" | "dn") => (sortKey === key ? (sortAsc ? " ▲" : " ▼") : "");
 
   const run = async () => {
     setBusy(true);
     try {
-      const rs = await invoke<EntrySummary[]>("search_entries", { connectionId, base, scope, filter });
-      setResults(rs);
+      const res = await invoke<SearchResult>("search_entries", { connectionId, base, scope, filter });
+      setResults(res.entries);
+      setTruncated(res.truncated);
     } catch (e) {
       setResults(null);
+      setTruncated(false);
       onStatus(localizeError(t, e), false);
     } finally {
       setBusy(false);
@@ -71,10 +99,14 @@ export default function SearchView({ connectionId, initialBase, initialScope, in
           title={t.filter}
           onKeyDown={e => { if (e.key === "Enter") run(); }}
         />
+        <button onClick={() => setShowBuilder(v => !v)}>{t.filterBuilderToggle}</button>
         <button className="primary" onClick={run} disabled={busy}>{t.runSearch}</button>
         {results && <span className="hint">{tpl(t.results, { count: results.length })}</span>}
-        {results && results.length >= LIMIT && <span className="hint" style={{ color: "var(--yellow)" }}>{t.resultLimitHint}</span>}
+        {results && truncated && <span className="hint" style={{ color: "var(--yellow)" }}>{t.resultLimitHint}</span>}
       </div>
+      {showBuilder && (
+        <FilterBuilder attrNames={attrNames} onApply={f => { setFilter(f); setShowBuilder(false); }} />
+      )}
 
       <div style={{ flex: 1, overflow: "auto", minHeight: 0 }}>
         {results && results.length === 0 && <div className="muted" style={{ padding: 12 }}>{t.noResults}</div>}
@@ -87,13 +119,13 @@ export default function SearchView({ connectionId, initialBase, initialScope, in
             </colgroup>
             <thead>
               <tr>
-                <th>{t.nameColumn}</th>
-                <th>{t.dn}</th>
+                <th onClick={() => sortBy("name")} title={t.sortHint} style={{ cursor: "pointer" }}>{t.nameColumn}{mark("name")}</th>
+                <th onClick={() => sortBy("dn")} title={t.sortHint} style={{ cursor: "pointer" }}>{t.dn}{mark("dn")}</th>
                 <th>{t.childrenColumn}</th>
               </tr>
             </thead>
             <tbody>
-              {results.map(r => (
+              {(sorted ?? []).map(r => (
                 <tr key={r.dn} className="clickable"onClick={() => onOpenEntry(r.dn)}>
                   <td className="ellipsis">{rdnOf(r.dn)}</td>
                   <td className="mono ellipsis" title={r.dn}>{r.dn}</td>

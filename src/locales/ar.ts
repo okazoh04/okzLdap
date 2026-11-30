@@ -135,7 +135,7 @@ const ar: Messages = {
   filter: "المرشّح",
   runSearch: "بحث",
   results: "{count} نتيجة",
-  resultLimitHint: "تم الوصول إلى حد 500 إدخال، والنتائج غير مكتملة",
+  resultLimitHint: "تم الوصول إلى حد 1000 إدخال، والنتائج غير مكتملة",
   noResults: "لا توجد إدخالات مطابقة",
   nameColumn: "الاسم",
   childrenColumn: "الإدخالات الفرعية",
@@ -263,6 +263,29 @@ const ar: Messages = {
   policyOpChangePhoto: "تغيير الصورة",
   policyOpImportLdif: "استيراد LDIF",
   errUnknownEnvironment: "نوع بيئة غير معروف",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "لا يوجد اتصال للبحث فيه. يرجى الاتصال أولًا",
+  sortHint: "انقر للفرز",
+
+  // 検索
+  errSearchFailed: "فشل البحث: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "بناء شرط",
+  filterBuilderAdd: "+ شرط",
+  filterBuilderApply: "تطبيق على المرشّح",
+  filterBuilderAnd: "جميعها (AND)",
+  filterBuilderOr: "أيّ منها (OR)",
+  filterOpEq: "يساوي",
+  filterOpContains: "يحتوي",
+  filterOpStartsWith: "يبدأ بـ",
+  filterOpPresent: "موجودة",
+  filterOpGe: "أكبر من أو يساوي",
+  filterOpLe: "أصغر من أو يساوي",
+  filterOpApprox: "تقريبًا",
+  filterAttrPlaceholder: "السمة",
+  filterValuePlaceholder: "القيمة",
 
 };
 

@@ -74,6 +74,12 @@ export interface EntrySummary {
   hasChildren: boolean | null;
 }
 
+/** 検索結果。truncated は件数の上限に達して途中までであることを示す */
+export interface SearchResult {
+  entries: EntrySummary[];
+  truncated: boolean;
+}
+
 export interface EntryData {
   dn: string;
   attributes: Attr[];

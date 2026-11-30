@@ -186,14 +186,16 @@ pub async fn list_children(ldap: &mut Ldap, dn: &str) -> Result<Vec<EntrySummary
         .collect())
 }
 
-/// 条件検索。scope は "base" | "one" | "sub"
+/// 条件検索。scope は "base" | "one" | "sub"。
+/// 件数の上限（size_limit）に達すると結果コード 4（sizeLimitExceeded）が付くが、エラーにせず途中までの結果を返し、
+/// 戻り値の bool（truncated）を true にする。
 pub async fn search(
     ldap: &mut Ldap,
     base: &str,
     scope: &str,
     filter: &str,
     size_limit: i32,
-) -> Result<Vec<EntrySummary>, String> {
+) -> Result<(Vec<EntrySummary>, bool), String> {
     let scope = match scope {
         "base" => Scope::Base,
         "one" => Scope::OneLevel,
@@ -201,20 +203,24 @@ pub async fn search(
     };
     // with_search_options はセッション全体の設定になるため、検索後に既定へ戻す
     ldap.with_search_options(ldap3::SearchOptions::new().sizelimit(size_limit));
-    let result = run(async {
-        ldap.search(base, scope, filter, vec!["hasSubordinates"]).await?.success()
-    })
-    .await;
+    let raw = run(async { ldap.search(base, scope, filter, vec!["hasSubordinates"]).await }).await;
     ldap.with_search_options(ldap3::SearchOptions::new());
-    let (entries, _) = result?;
-    Ok(entries
+    let raw = raw?;
+    let truncated = match raw.1.rc {
+        0 => false,
+        4 => true,
+        _ => return Err(err("errSearchFailed", &[&raw.1.text])),
+    };
+    let list = raw
+        .0
         .into_iter()
         .map(SearchEntry::construct)
         .map(|e| EntrySummary {
             has_children: e.attrs.get("hasSubordinates").and_then(|v| v.first()).map(|s| s.eq_ignore_ascii_case("TRUE")),
             dn: e.dn,
         })
-        .collect())
+        .collect();
+    Ok((list, truncated))
 }
 
 /// エントリの全属性（ユーザー属性・運用属性とも）を取得する
@@ -358,3 +364,4 @@ pub async fn delete_entry(ldap: &mut Ldap, dn: &str) -> Result<(), String> {
         .map(|_| ())
         .map_err(|e| err("errDelete", &[&e]))
 }
+

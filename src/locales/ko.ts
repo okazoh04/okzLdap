@@ -135,7 +135,7 @@ const ko: Messages = {
   filter: "필터",
   runSearch: "검색",
   results: "{count}건",
-  resultLimitHint: "상한 500건에 도달하여 결과가 일부만 표시됩니다",
+  resultLimitHint: "상한 1000건에 도달하여 결과가 일부만 표시됩니다",
   noResults: "해당하는 항목이 없습니다",
   nameColumn: "이름",
   childrenColumn: "하위 항목",
@@ -263,6 +263,29 @@ const ko: Messages = {
   policyOpChangePhoto: "사진 변경",
   policyOpImportLdif: "LDIF 가져오기",
   errUnknownEnvironment: "알 수 없는 환경 유형입니다",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "검색할 연결이 없습니다. 먼저 연결하세요",
+  sortHint: "클릭하여 정렬",
+
+  // 検索
+  errSearchFailed: "검색에 실패했습니다: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "조건 만들기",
+  filterBuilderAdd: "+ 조건",
+  filterBuilderApply: "필터에 반영",
+  filterBuilderAnd: "모두 만족 (AND)",
+  filterBuilderOr: "하나 이상 만족 (OR)",
+  filterOpEq: "같음",
+  filterOpContains: "포함",
+  filterOpStartsWith: "으로 시작",
+  filterOpPresent: "값이 있음",
+  filterOpGe: "이상",
+  filterOpLe: "이하",
+  filterOpApprox: "근사 일치",
+  filterAttrPlaceholder: "속성 이름",
+  filterValuePlaceholder: "값",
 
 };
 

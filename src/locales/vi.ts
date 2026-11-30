@@ -135,7 +135,7 @@ const vi: Messages = {
   filter: "Bộ lọc",
   runSearch: "Tìm",
   results: "{count} kết quả",
-  resultLimitHint: "Đã đạt giới hạn 500 mục, kết quả chưa đầy đủ",
+  resultLimitHint: "Đã đạt giới hạn 1000 mục, kết quả chưa đầy đủ",
   noResults: "Không có mục phù hợp",
   nameColumn: "Tên",
   childrenColumn: "Mục con",
@@ -263,6 +263,29 @@ const vi: Messages = {
   policyOpChangePhoto: "Đổi ảnh",
   policyOpImportLdif: "Nhập LDIF",
   errUnknownEnvironment: "Loại môi trường không xác định",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "Không có kết nối để tìm. Hãy kết nối trước",
+  sortHint: "Nhấp để sắp xếp",
+
+  // 検索
+  errSearchFailed: "Tìm kiếm thất bại: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Lập điều kiện",
+  filterBuilderAdd: "+ Điều kiện",
+  filterBuilderApply: "Áp dụng cho bộ lọc",
+  filterBuilderAnd: "Tất cả (AND)",
+  filterBuilderOr: "Một trong các (OR)",
+  filterOpEq: "bằng",
+  filterOpContains: "chứa",
+  filterOpStartsWith: "bắt đầu bằng",
+  filterOpPresent: "có giá trị",
+  filterOpGe: "lớn hơn hoặc bằng",
+  filterOpLe: "nhỏ hơn hoặc bằng",
+  filterOpApprox: "gần đúng",
+  filterAttrPlaceholder: "thuộc tính",
+  filterValuePlaceholder: "giá trị",
 
 };
 

@@ -130,7 +130,7 @@ const en: Messages = {
   filter: "Filter",
   runSearch: "Search",
   results: "{count} result(s)",
-  resultLimitHint: "Stopped at the 500-entry limit; results are partial",
+  resultLimitHint: "Stopped at the 1000-entry limit; results are partial",
   noResults: "No matching entries",
   nameColumn: "Name",
   childrenColumn: "Children",
@@ -256,6 +256,29 @@ const en: Messages = {
   policyOpChangePhoto: "Change photo",
   policyOpImportLdif: "LDIF import",
   errUnknownEnvironment: "Unknown environment type",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "No connection to search. Connect first.",
+  sortHint: "Click to sort",
+
+  // 検索
+  errSearchFailed: "Search failed: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Build condition",
+  filterBuilderAdd: "+ Condition",
+  filterBuilderApply: "Apply to filter",
+  filterBuilderAnd: "All match (AND)",
+  filterBuilderOr: "Any match (OR)",
+  filterOpEq: "equals",
+  filterOpContains: "contains",
+  filterOpStartsWith: "starts with",
+  filterOpPresent: "is present",
+  filterOpGe: "greater or equal",
+  filterOpLe: "less or equal",
+  filterOpApprox: "approximately",
+  filterAttrPlaceholder: "attribute",
+  filterValuePlaceholder: "value",
 
 };
 

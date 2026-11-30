@@ -135,7 +135,7 @@ const de: Messages = {
   filter: "Filter",
   runSearch: "Suchen",
   results: "{count} Treffer",
-  resultLimitHint: "Die Grenze von 500 Einträgen wurde erreicht, die Ergebnisse sind unvollständig",
+  resultLimitHint: "Die Grenze von 1000 Einträgen wurde erreicht, die Ergebnisse sind unvollständig",
   noResults: "Keine passenden Einträge",
   nameColumn: "Name",
   childrenColumn: "Untereinträge",
@@ -263,6 +263,29 @@ const de: Messages = {
   policyOpChangePhoto: "Foto ändern",
   policyOpImportLdif: "LDIF-Import",
   errUnknownEnvironment: "Unbekannter Umgebungstyp",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "Keine Verbindung zum Suchen. Bitte zuerst verbinden",
+  sortHint: "Klicken zum Sortieren",
+
+  // 検索
+  errSearchFailed: "Suche fehlgeschlagen: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Bedingung erstellen",
+  filterBuilderAdd: "+ Bedingung",
+  filterBuilderApply: "Auf Filter anwenden",
+  filterBuilderAnd: "Alle (AND)",
+  filterBuilderOr: "Eine davon (OR)",
+  filterOpEq: "gleich",
+  filterOpContains: "enthält",
+  filterOpStartsWith: "beginnt mit",
+  filterOpPresent: "ist vorhanden",
+  filterOpGe: "größer oder gleich",
+  filterOpLe: "kleiner oder gleich",
+  filterOpApprox: "ungefähr gleich",
+  filterAttrPlaceholder: "Attribut",
+  filterValuePlaceholder: "Wert",
 
 };
 

@@ -135,7 +135,7 @@ const kk: Messages = {
   filter: "Сүзгі",
   runSearch: "Іздеу",
   results: "{count} табылды",
-  resultLimitHint: "500 жазбалық шекке жетілді, нәтиже толық емес",
+  resultLimitHint: "1000 жазбалық шекке жетілді, нәтиже толық емес",
   noResults: "Сәйкес жазбалар жоқ",
   nameColumn: "Атауы",
   childrenColumn: "Ішкі жазбалар",
@@ -263,6 +263,29 @@ const kk: Messages = {
   policyOpChangePhoto: "Фотоны өзгерту",
   policyOpImportLdif: "LDIF импорты",
   errUnknownEnvironment: "Белгісіз орта түрі",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "Іздеуге қосылым жоқ. Алдымен қосылыңыз",
+  sortHint: "Сұрыптау үшін басыңыз",
+
+  // 検索
+  errSearchFailed: "Іздеу сәтсіз аяқталды: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Шартты құрастыру",
+  filterBuilderAdd: "+ Шарт",
+  filterBuilderApply: "Сүзгіге қолдану",
+  filterBuilderAnd: "Барлығы (AND)",
+  filterBuilderOr: "Кез келгені (OR)",
+  filterOpEq: "тең",
+  filterOpContains: "құрамында",
+  filterOpStartsWith: "басталады",
+  filterOpPresent: "мәні бар",
+  filterOpGe: "үлкен немесе тең",
+  filterOpLe: "кіші немесе тең",
+  filterOpApprox: "шамамен",
+  filterAttrPlaceholder: "атрибут аты",
+  filterValuePlaceholder: "мән",
 
 };
 

@@ -135,7 +135,7 @@ const zhCN: Messages = {
   filter: "过滤器",
   runSearch: "搜索",
   results: "{count} 项",
-  resultLimitHint: "已达到 500 项的上限，结果不完整",
+  resultLimitHint: "已达到 1000 项的上限，结果不完整",
   noResults: "没有匹配的条目",
   nameColumn: "名称",
   childrenColumn: "子条目",
@@ -263,6 +263,29 @@ const zhCN: Messages = {
   policyOpChangePhoto: "修改照片",
   policyOpImportLdif: "导入 LDIF",
   errUnknownEnvironment: "未知的环境类型",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "没有可搜索的连接，请先连接",
+  sortHint: "点击排序",
+
+  // 検索
+  errSearchFailed: "搜索失败：{0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "组合条件",
+  filterBuilderAdd: "+ 条件",
+  filterBuilderApply: "应用到过滤器",
+  filterBuilderAnd: "全部满足 (AND)",
+  filterBuilderOr: "任一满足 (OR)",
+  filterOpEq: "等于",
+  filterOpContains: "包含",
+  filterOpStartsWith: "以…开头",
+  filterOpPresent: "存在",
+  filterOpGe: "大于等于",
+  filterOpLe: "小于等于",
+  filterOpApprox: "近似匹配",
+  filterAttrPlaceholder: "属性名",
+  filterValuePlaceholder: "值",
 
 };
 

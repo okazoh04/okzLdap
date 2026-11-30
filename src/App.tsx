@@ -16,6 +16,7 @@ import About from "./components/About";
 import { useI18n } from "./I18nProvider";
 import { LOCALES, tpl, type Locale } from "./i18n";
 import { localizeError } from "./errors";
+import { compareRdn } from "./sort";
 import type { Messages } from "./locales/ja";
 import { parentOf, rdnOf, type ConnectionInfo, type EntrySummary, type OpLog, type Scope, type Tab, ExportResult, ImportReport } from "./types";
 
@@ -106,7 +107,8 @@ export default function App() {
     setLoading(s => setFlag(s, k, true));
     try {
       const list = await invoke<EntrySummary[]>("list_children", { connectionId, dn });
-      setKids(prev => ({ ...prev, [k]: list }));
+      // サーバーの返す順は保証されないので、名前順に揃えて保持する
+      setKids(prev => ({ ...prev, [k]: [...list].sort((a, b) => compareRdn(a.dn, b.dn)) }));
     } catch (e) {
       flash(errText(t, e), false);
     } finally {
@@ -233,12 +235,35 @@ export default function App() {
     setActiveKey(key);
   };
 
-  const openSearch = (connectionId: string, base: string) => {
+  const openSearch = (connectionId: string, base: string, filter = "(objectClass=*)") => {
     const key = `search\u0000${seq}`;
     setSeq(n => n + 1);
-    setTabs(prev => [...prev, { kind: "search", key, connectionId, base, scope: "sub" as Scope, filter: "(objectClass=*)" }]);
+    setTabs(prev => [...prev, { kind: "search", key, connectionId, base, scope: "sub" as Scope, filter }]);
     setActiveKey(key);
   };
+
+  /** Ctrl+F: 検索バー（検索タブ）を開く。アクティブなエントリの下、なければ接続の基点から探す */
+  const openSearchHere = () => {
+    const connectionId = activeTab?.connectionId ?? connectedIds[0];
+    if (!connectionId) {
+      flash(t.quickSearchNoConnection, false);
+      return;
+    }
+    const conn = connections.find(c => c.id === connectionId);
+    const root = conn?.baseDn || contexts[connectionId]?.[0] || "";
+    openSearch(connectionId, activeTab?.kind === "entry" ? activeTab.dn : root);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        openSearchHere();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const closeTab = (key: string) => {
     const idx = tabs.findIndex(x => x.key === key);

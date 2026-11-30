@@ -135,7 +135,7 @@ const th: Messages = {
   filter: "ตัวกรอง",
   runSearch: "ค้นหา",
   results: "{count} รายการ",
-  resultLimitHint: "ถึงขีดจำกัด 500 รายการแล้ว ผลลัพธ์จึงไม่สมบูรณ์",
+  resultLimitHint: "ถึงขีดจำกัด 1000 รายการแล้ว ผลลัพธ์จึงไม่สมบูรณ์",
   noResults: "ไม่พบรายการที่ตรงกัน",
   nameColumn: "ชื่อ",
   childrenColumn: "รายการย่อย",
@@ -263,6 +263,29 @@ const th: Messages = {
   policyOpChangePhoto: "เปลี่ยนรูปภาพ",
   policyOpImportLdif: "นำเข้า LDIF",
   errUnknownEnvironment: "ไม่รู้จักประเภทสภาพแวดล้อม",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "ไม่มีการเชื่อมต่อให้ค้นหา กรุณาเชื่อมต่อก่อน",
+  sortHint: "คลิกเพื่อเรียงลำดับ",
+
+  // 検索
+  errSearchFailed: "การค้นหาไม่สำเร็จ: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "สร้างเงื่อนไข",
+  filterBuilderAdd: "+ เงื่อนไข",
+  filterBuilderApply: "นำไปใช้กับตัวกรอง",
+  filterBuilderAnd: "ทุกข้อ (AND)",
+  filterBuilderOr: "ข้อใดข้อหนึ่ง (OR)",
+  filterOpEq: "เท่ากับ",
+  filterOpContains: "มี",
+  filterOpStartsWith: "ขึ้นต้นด้วย",
+  filterOpPresent: "มีค่า",
+  filterOpGe: "มากกว่าหรือเท่ากับ",
+  filterOpLe: "น้อยกว่าหรือเท่ากับ",
+  filterOpApprox: "ใกล้เคียง",
+  filterAttrPlaceholder: "แอตทริบิวต์",
+  filterValuePlaceholder: "ค่า",
 
 };
 

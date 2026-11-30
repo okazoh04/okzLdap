@@ -135,7 +135,7 @@ const no: Messages = {
   filter: "Filter",
   runSearch: "Søk",
   results: "{count} treff",
-  resultLimitHint: "Grensen på 500 oppføringer er nådd, så resultatet er ufullstendig",
+  resultLimitHint: "Grensen på 1000 oppføringer er nådd, så resultatet er ufullstendig",
   noResults: "Ingen treffende oppføringer",
   nameColumn: "Navn",
   childrenColumn: "Underoppføringer",
@@ -263,6 +263,29 @@ const no: Messages = {
   policyOpChangePhoto: "Endre bilde",
   policyOpImportLdif: "LDIF-import",
   errUnknownEnvironment: "Ukjent miljøtype",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "Ingen tilkobling å søke i. Koble til først",
+  sortHint: "Klikk for å sortere",
+
+  // 検索
+  errSearchFailed: "Søket mislyktes: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Bygg betingelse",
+  filterBuilderAdd: "+ Betingelse",
+  filterBuilderApply: "Bruk i filter",
+  filterBuilderAnd: "Alle (AND)",
+  filterBuilderOr: "Minst én (OR)",
+  filterOpEq: "lik",
+  filterOpContains: "inneholder",
+  filterOpStartsWith: "begynner med",
+  filterOpPresent: "finnes",
+  filterOpGe: "større eller lik",
+  filterOpLe: "mindre eller lik",
+  filterOpApprox: "omtrentlig",
+  filterAttrPlaceholder: "attributt",
+  filterValuePlaceholder: "verdi",
 
 };
 

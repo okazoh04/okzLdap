@@ -135,7 +135,7 @@ const ru: Messages = {
   filter: "Фильтр",
   runSearch: "Найти",
   results: "Найдено: {count}",
-  resultLimitHint: "Достигнут предел 500 записей, результаты неполные",
+  resultLimitHint: "Достигнут предел 1000 записей, результаты неполные",
   noResults: "Подходящих записей нет",
   nameColumn: "Имя",
   childrenColumn: "Дочерние записи",
@@ -263,6 +263,29 @@ const ru: Messages = {
   policyOpChangePhoto: "Смена фото",
   policyOpImportLdif: "Импорт LDIF",
   errUnknownEnvironment: "Неизвестный тип среды",
+
+  // 簡易検索・並べ替え
+  quickSearchNoConnection: "Нет подключения для поиска. Сначала подключитесь",
+  sortHint: "Нажмите для сортировки",
+
+  // 検索
+  errSearchFailed: "Ошибка поиска: {0}",
+
+  // 検索条件のアシスト
+  filterBuilderToggle: "Собрать условие",
+  filterBuilderAdd: "+ Условие",
+  filterBuilderApply: "Применить к фильтру",
+  filterBuilderAnd: "Все условия (AND)",
+  filterBuilderOr: "Любое условие (OR)",
+  filterOpEq: "равно",
+  filterOpContains: "содержит",
+  filterOpStartsWith: "начинается с",
+  filterOpPresent: "есть значение",
+  filterOpGe: "больше или равно",
+  filterOpLe: "меньше или равно",
+  filterOpApprox: "приблизительно",
+  filterAttrPlaceholder: "имя атрибута",
+  filterValuePlaceholder: "значение",
 
 };
 
