@@ -38,6 +38,9 @@ Wayland 環境では `GDK_BACKEND=x11` と `WEBKIT_DISABLE_DMABUF_RENDERER=1` �
 | `src/components/EntryView.tsx` | エントリの属性編集（行単位で、保存時に差分だけ送る） |
 | `src/components/SearchView.tsx` / `NewEntryDialog.tsx` / `ConnectionForm.tsx` | 検索・新規エントリ・接続設定 |
 | `src/locales/` | 18 言語（ja が基準）。`Messages = typeof ja` で漏れを検出。`src/i18n.ts` の `LOCALES` に登録 |
+| `src/policy.ts` | 環境種別（production / staging / development）と操作ごとの許可レベル（allow / warn / block）、既定値、ブラウザへの保存 |
+| `src/PolicyProvider.tsx` | `guard(環境, 操作)` で確認ダイアログを出し、禁止は拒否する。`usePolicy()` で利用 |
+| `src/components/PolicySettings.tsx` | 環境 × 操作の許可レベルを編集する設定画面（タイトルバーの ⚙ から開く） |
 | `src/errors.ts` | バックエンドのエラー（`ERR:キー\t引数...`）を現在の言語の文言にする `localizeError` |
 | `src-tauri/src/errors.rs` | エラーを翻訳キーと引数で返す `err(キー, 引数)`。文言は持たない |
 

@@ -22,6 +22,7 @@ in a lighter, simplified form. It uses the same stack as okzMongo (Tauri v2 + Re
 - **Delete**: delete an entry (the server rejects entries that have children)
 - **Search**: specify the base, scope (base only / one level / subtree), and filter. Up to 500 results
 - **Operation log**: connections, reads, searches, changes, deletions, and LDIF import/export are shown in the bottom panel with time, duration, and success/failure
+- **Environment policy**: set an environment tier (production / staging / development) per connection and choose allow / warn / block for each operation. Dangerous operations in production ask for confirmation, and blocked operations are not run (change it from the ⚙ button in the title bar)
 - **Multilingual**: 18 languages (see below). Switch from the status bar; the initial language is detected from the OS
 
 ## Requirements
@@ -80,6 +81,13 @@ In the connection form, under “SSH tunnel”, enable “Connect via SSH” and
 - If you specify a private key file, key authentication is used; otherwise password authentication is used
 - The SSH password is also encrypted with AES-256-GCM when saved
 - Authentication via an SSH agent is not supported yet
+
+## Environment policy
+
+- Choose the environment tier in the connection settings. The default is development
+- Six operations are covered: add entry, modify attributes, delete entry, change password, change photo, and LDIF import
+- "Warn" shows a confirmation dialog, and "block" does not run the operation. Settings are saved per browser
+- The check runs in the frontend as a safety guard. It does not replace server-side permissions
 
 ## Data locations
 
