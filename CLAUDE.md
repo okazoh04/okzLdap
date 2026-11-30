@@ -37,10 +37,14 @@ Wayland 環境では `GDK_BACKEND=x11` と `WEBKIT_DISABLE_DMABUF_RENDERER=1` �
 | `src/components/Sidebar.tsx` | 接続一覧と DN ツリー（右クリックメニュー） |
 | `src/components/EntryView.tsx` | エントリの属性編集（行単位で、保存時に差分だけ送る） |
 | `src/components/SearchView.tsx` / `NewEntryDialog.tsx` / `ConnectionForm.tsx` | 検索・新規エントリ・接続設定 |
-| `src/locales/` | ja（基準）・en。`Messages = typeof ja` で漏れを検出 |
+| `src/locales/` | 18 言語（ja が基準）。`Messages = typeof ja` で漏れを検出。`src/i18n.ts` の `LOCALES` に登録 |
+| `src/errors.ts` | バックエンドのエラー（`ERR:キー\t引数...`）を現在の言語の文言にする `localizeError` |
+| `src-tauri/src/errors.rs` | エラーを翻訳キーと引数で返す `err(キー, 引数)`。文言は持たない |
 
 ## 注意
 
 - 属性の差分は `ldap_ops::save_entry` で作る。バイナリ属性は変更・削除を拒否する
 - 接続設定の保存先は `~/.local/share/info.okazoh.okzldap/`。鍵（key.bin）を消すと保存済みパスワードは使えなくなる
-- 文字列は ja.ts に追加してから en.ts にも同じキーを足す
+- 文字列は ja.ts に追加してから、他の 17 言語（`src/locales/`）にも同じキーを足す。ラベル類は `i18n.ts` の `LOCALES` 側
+- バックエンドのエラーは Rust で `err("errキー", &[引数])` を返し、文言は locales の `err*` キー（`{0}` `{1}` が引数）に持つ。日本語の文を Rust に直接書かない
+- README は `README.md`（日本語・基準）と `README.en.md` / `README.zh-CN.md` / `README.zh-TW.md` / `README.ko.md` の 5 版。機能を変えたら 5 版とも更新する
