@@ -16,7 +16,7 @@ in a lighter, simplified form. It uses the same stack as okzMongo (Tauri v2 + Re
 - **Connecting via SSH**: connect to LDAP through a jump host (authentication with a private key file or a password)
 - **Directory tree**: expand connection → base DN → child entries with lazy loading. On servers that return `hasSubordinates`, nodes without children show no arrow
 - **Entry editing**: edit attributes and values in a table; only the changes are sent as a Modify (add, replace, and delete are detected automatically). Binary attributes are read-only
-- **Attribute suggestions**: reads the schema from the entry's objectClass and shows the attributes you can add as candidates (required attributes are marked with `*`)
+- **Attribute suggestions**: reads the schema from the entry's objectClass and shows the attributes you can add as candidates (required attributes are marked with `*`). Typing `;` after an attribute name also suggests options such as `lang-ja` and `phonetic` (e.g. `cn;lang-ja;phonetic`)
 - **New entry**: add an entry by entering a DN and attributes in “name: value” form
 - **LDIF export and import**: export the whole connection or the subtree under a chosen entry as LDIF (RFC 2849), and import an LDIF file one entry at a time (failed entries can be reviewed in a list)
 - **Delete**: delete an entry (the server rejects entries that have children)
