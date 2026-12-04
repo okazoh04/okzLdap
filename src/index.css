@@ -352,3 +352,26 @@ button.winbtn svg {
 
 /* サイドバーの接続行（okzMongo と同じ並び） */
 .modal-head { display: flex; align-items: center; gap: 8px; }
+
+/* 候補付き入力欄（SuggestInput）の一覧 */
+.suggest-list {
+  position: fixed;
+  z-index: 1000;
+  max-height: 240px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+}
+.suggest-list li {
+  padding: 3px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.suggest-list li.active {
+  background: var(--surface2);
+  color: var(--accent);
+}

@@ -7,6 +7,8 @@ import { localizeError } from "../errors";
 import { tpl } from "../i18n";
 import type { Attr, AttrCandidate, EntryData } from "../types";
 import SpecialAttrDialog, { isSpecialAttr, type Specials } from "./SpecialAttrDialog";
+import { optionSuggestions } from "../attrOptions";
+import SuggestInput from "./SuggestInput";
 
 interface Props {
   connectionId: string;
@@ -87,6 +89,8 @@ export default function EntryView({ connectionId, dn, environment, onStatus, onC
   const [assistError, setAssistError] = useState<string | null>(null);
   const [assistOpen, setAssistOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** 属性名を入力中の行（オプション補完の対象） */
+  const [focusKey, setFocusKey] = useState<number | null>(null);
   const keyRef = useRef(0);
   const nextKey = useCallback(() => ++keyRef.current, []);
 
@@ -119,6 +123,10 @@ export default function EntryView({ connectionId, dn, environment, onStatus, onC
   const ocKey = ocList.join("\n");
   const presentNames = new Set(rows.map(r => r.name.trim().toLowerCase()).filter(Boolean));
   /** 単一値で既に設定済みの属性は候補から外す */
+  /** 入力中の属性名に「;」があれば、オプション（lang-ja, phonetic など）を付けた候補に切り替える */
+  const focusedName = rows.find(r => r.key === focusKey)?.name ?? "";
+  const optionList = optionSuggestions(focusedName, rows.map(r => r.name));
+  const nameList = optionList ?? (candidates ?? []).map(c => c.name);
   const visible = (candidates ?? []).filter(c => !(c.single && presentNames.has(c.name.toLowerCase())));
 
   useEffect(() => { load(); }, [load]);
@@ -234,11 +242,12 @@ export default function EntryView({ connectionId, dn, environment, onStatus, onC
                     {r.fixed ? (
                       <span className="mono muted">{r.name}</span>
                     ) : (
-                      <input
+                      <SuggestInput
                         className="mono"
                         value={r.name}
-                        list="okzldap-attr-candidates"
-                        onChange={e => update(r.key, { name: e.target.value })}
+                        options={r.key === focusKey ? nameList : []}
+                        onChange={v => update(r.key, { name: v })}
+                        onFocus={() => setFocusKey(r.key)}
                       />
                     )}
                   </td>
@@ -276,11 +285,6 @@ export default function EntryView({ connectionId, dn, environment, onStatus, onC
               {assistOpen ? t.attrAssistHide : t.attrAssistShow}
             </button>
           </div>
-        )}
-        {original && (candidates?.length ?? 0) > 0 && (
-          <datalist id="okzldap-attr-candidates">
-            {(candidates ?? []).map(c => <option key={c.name} value={c.name} />)}
-          </datalist>
         )}
         {original && assistOpen && (
           <div style={{ padding: "6px 8px 10px", borderTop: "1px solid var(--border)" }}>
